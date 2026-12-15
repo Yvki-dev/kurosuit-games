@@ -1,0 +1,1065 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="dark" />
+<link rel="icon" href="data:," />
+<title>戦慄の狂ったピアノ</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(900px 520px at 50% -8%, rgba(176, 28, 46, .28), transparent 62%),
+      radial-gradient(700px 500px at 85% 110%, rgba(212, 175, 55, .10), transparent 60%),
+      linear-gradient(180deg, #141018 0%, #0a0a0f 55%, #07070b 100%);
+    color: #f3ead8;
+    font-family: "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Yu Gothic UI", "Yu Gothic", Meiryo, system-ui, sans-serif;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    overflow-x: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 14px 14px 28px; }
+
+  /* ---------- HUD ---------- */
+  .hud {
+    display: flex; align-items: stretch; gap: 0;
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(243,234,216,.14);
+    border-radius: 14px; overflow: hidden;
+  }
+  .hud .cell { flex: 1; padding: 8px 10px 9px; text-align: center; min-width: 0; }
+  .hud .cell + .cell { border-left: 1px solid rgba(243,234,216,.10); }
+  .hud .label { font-size: 10px; letter-spacing: .18em; color: #b9ac93; font-weight: 700; white-space: nowrap; }
+  .hud .value {
+    font-size: clamp(20px, 5.4vw, 30px); font-weight: 800; line-height: 1.15;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .hud .value small { font-size: .52em; font-weight: 700; color: #b9ac93; margin-left: 2px; }
+  #timeValue.danger { color: #ff5468; animation: pulse .5s ease-in-out infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.07); } }
+  .hud .icon-cell { flex: 0 0 auto; display: flex; align-items: center; padding: 6px 8px; }
+  #muteBtn {
+    width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(243,234,216,.22);
+    background: rgba(0,0,0,.35); color: #f3ead8; font-size: 19px; line-height: 1;
+  }
+  .timebar { height: 8px; border-radius: 99px; background: rgba(255,255,255,.10); margin: 10px 2px 0; overflow: hidden; }
+  .timebar > div {
+    height: 100%; width: 100%; border-radius: 99px;
+    background: linear-gradient(90deg, #b01c2e, #e0a458 55%, #d4af37);
+    transition: width .08s linear;
+  }
+  .timebar.danger > div { background: linear-gradient(90deg, #ff2e44, #ff7a5c); }
+  #plusBonus {
+    position: fixed; left: 50%; top: 74px; transform: translateX(-50%);
+    font-size: 30px; font-weight: 900; color: #ffd75e; text-shadow: 0 2px 14px rgba(0,0,0,.7);
+    opacity: 0; pointer-events: none; z-index: 40;
+  }
+  #plusBonus.show { animation: plusUp 1.05s ease-out forwards; }
+  @keyframes plusUp {
+    0% { opacity: 0; transform: translate(-50%, 14px) scale(.8); }
+    22% { opacity: 1; transform: translate(-50%, 0) scale(1.12); }
+    100% { opacity: 0; transform: translate(-50%, -46px) scale(1); }
+  }
+
+  /* ---------- progress ---------- */
+  .prompt { text-align: center; margin: 16px 0 8px; font-size: clamp(15px, 4vw, 18px); color: #d8cdb2; }
+  .prompt b { color: #ffd75e; font-size: 1.35em; padding: 0 .12em; }
+  .chips { display: flex; justify-content: center; gap: clamp(4px, 1.6vw, 10px); margin: 4px 0 14px; }
+  .chip {
+    width: clamp(34px, 10vw, 52px); height: clamp(34px, 10vw, 52px); border-radius: 50%;
+    display: grid; place-items: center; font-weight: 800; font-size: clamp(13px, 3.8vw, 18px);
+    background: rgba(255,255,255,.05); border: 2px solid rgba(243,234,216,.20); color: #8f846e;
+    transition: all .18s ease; flex: 0 1 auto;
+  }
+  .chip.done { background: linear-gradient(160deg, #e8c766, #b98a1e); border-color: #ffd75e; color: #241a02; }
+  .chip.next { border-color: #ff5468; color: #fff; box-shadow: 0 0 0 3px rgba(255,84,104,.25), 0 0 18px rgba(255,84,104,.35); transform: scale(1.1); }
+
+  /* ---------- piano ---------- */
+  .piano-frame {
+    position: relative; border-radius: 18px; padding: 12px 12px 14px;
+    background: linear-gradient(180deg, #2a2a33 0%, #121218 30%, #0c0c11 100%);
+    border: 1px solid rgba(243,234,216,.16);
+    box-shadow: 0 24px 60px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.14);
+  }
+  .piano-frame.swap { animation: swapPiano .55s ease-in-out; }
+  @keyframes swapPiano {
+    0% { transform: translateX(0); opacity: 1; }
+    45% { transform: translateX(-46px); opacity: .15; }
+    55% { transform: translateX(46px); opacity: .15; }
+    100% { transform: translateX(0); opacity: 1; }
+  }
+  .fallboard {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 2px 6px 10px; color: #c9a94e;
+  }
+  .fallboard .brand {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif;
+    letter-spacing: .34em; font-size: clamp(11px, 3vw, 15px); font-weight: 700; white-space: nowrap;
+  }
+  .fallboard .plate {
+    font-size: clamp(11px, 3vw, 13px); font-weight: 800; color: #f3ead8; white-space: nowrap;
+    border: 1px solid rgba(212,175,55,.55); border-radius: 99px; padding: 3px 12px;
+    background: rgba(0,0,0,.4); font-variant-numeric: tabular-nums;
+  }
+  .felt { height: 7px; border-radius: 3px; background: linear-gradient(90deg, #7d1220, #b01c2e 50%, #7d1220); margin: 0 2px; }
+  .keys { position: relative; display: flex; height: clamp(292px, 47dvh, 452px); touch-action: manipulation; }
+  .white-key {
+    position: relative; flex: 1 1 0; min-width: 0; margin: 0; padding: 0; border: 0;
+    background: linear-gradient(180deg, #fdfaf2 0%, #f4ecd9 72%, #e2d5b8 100%);
+    border-right: 1px solid #b7a982; border-radius: 0 0 7px 7px;
+    box-shadow: inset 0 -14px 18px rgba(120,96,40,.18), inset 2px 0 3px rgba(255,255,255,.8);
+    user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+    transition: transform .05s ease, background .12s ease;
+  }
+  .white-key:first-child { border-radius: 0 0 7px 10px; }
+  .white-key:last-child { border-right: 0; border-radius: 0 0 10px 7px; }
+  .white-key.pressed { transform: translateY(3px); background: linear-gradient(180deg, #efe3c8, #e6d6ae); }
+  .white-key.correct-flash { background: linear-gradient(180deg, #ffe9a3, #f5cf5e 80%); }
+  .white-key.wrong-flash { background: linear-gradient(180deg, #f3d9d4, #e4b8ae 85%); }
+  .white-key.found { background: linear-gradient(180deg, #fbf3dc 0%, #f1e2ba 78%, #e0cb96 100%); }
+  .key-label {
+    position: absolute; left: 0; right: 0; bottom: 12px; text-align: center;
+    font-weight: 900; font-size: clamp(14px, 4vw, 20px); color: #8a6a14; pointer-events: none;
+    opacity: 0; transform: translateY(4px); transition: all .15s ease;
+  }
+  .white-key.found .key-label { opacity: 1; transform: none; }
+  .key-num {
+    position: absolute; left: 0; right: 0; bottom: 40px; text-align: center;
+    font-size: 10px; font-weight: 700; color: rgba(90,74,40,.4); pointer-events: none;
+  }
+  .black-key {
+    position: absolute; top: 0; width: 7.1%; height: 59%; z-index: 3; pointer-events: none;
+    background: linear-gradient(180deg, #3c3c46 0%, #101014 55%, #000 100%);
+    border-radius: 0 0 5px 5px; border: 1px solid #000;
+    box-shadow: 0 7px 10px rgba(0,0,0,.45), inset 0 -8px 8px rgba(255,255,255,.10);
+  }
+  .note-pop {
+    position: absolute; z-index: 5; pointer-events: none; font-weight: 900; color: #ffd75e;
+    text-shadow: 0 2px 10px rgba(0,0,0,.75); animation: noteUp .8s ease-out forwards; white-space: nowrap;
+  }
+  @keyframes noteUp {
+    0% { opacity: 0; transform: translate(-50%, 6px) scale(.7); }
+    25% { opacity: 1; transform: translate(-50%, -8px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -58px) scale(1); }
+  }
+  .clear-banner {
+    position: absolute; inset: 0; z-index: 6; display: none; place-items: center; text-align: center;
+    background: rgba(5,5,9,.45); border-radius: 18px; pointer-events: none;
+  }
+  .clear-banner.show { display: grid; }
+  .clear-banner .big {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900;
+    font-size: clamp(34px, 9vw, 58px); color: #ffd75e; text-shadow: 0 4px 24px rgba(0,0,0,.8); line-height: 1.15;
+  }
+  .clear-banner .sub { font-weight: 800; color: #fff; font-size: clamp(15px, 4.4vw, 20px); margin-top: 4px; }
+  .hint { text-align: center; color: #a99c80; font-size: 13px; line-height: 1.7; margin: 14px 6px 0; }
+  .hint b { color: #e8dcc0; }
+  .kbd-hint { display: none; }
+  @media (hover: hover) and (min-width: 760px) { .kbd-hint { display: inline; } }
+
+  /* ---------- overlays ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 50; display: none; place-items: center;
+    background: rgba(4,4,8,.72); backdrop-filter: blur(5px); -webkit-backdrop-filter: blur(5px);
+    padding: 16px; overflow-y: auto;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+  }
+  .overlay.show { display: grid; }
+  .card {
+    width: min(560px, 100%); margin: auto; text-align: center;
+    background: linear-gradient(180deg, #1d1822, #100e15);
+    border: 1px solid rgba(212,175,55,.4); border-radius: 22px;
+    padding: clamp(22px, 5vw, 36px) clamp(18px, 5vw, 34px);
+    box-shadow: 0 30px 80px rgba(0,0,0,.75);
+  }
+  .series { font-size: 12px; letter-spacing: .3em; color: #c9a94e; font-weight: 800; }
+  h1.title {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", "MS PMincho", serif;
+    font-size: clamp(32px, 9vw, 50px); line-height: 1.25; margin: 10px 0 4px; font-weight: 900;
+    text-shadow: 0 0 26px rgba(176,28,46,.55);
+  }
+  h1.title .red { color: #ff5468; }
+  .tagline { color: #cfc2a4; font-size: clamp(14px, 4vw, 16px); line-height: 1.8; margin: 8px 0 0; }
+  .broken-piano { display: block; margin: 10px auto 2px; max-width: 100%; height: auto; }
+  .piano-frame.shake { animation: pianoShake .38s ease-in-out; }
+  @keyframes pianoShake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    20% { transform: translateX(-7px) rotate(-.5deg); }
+    45% { transform: translateX(6px) rotate(.4deg); }
+    70% { transform: translateX(-4px) rotate(-.3deg); }
+  }
+  .reset-pop {
+    position: absolute; left: 50%; bottom: 52%; z-index: 6; pointer-events: none;
+    font-weight: 900; font-size: clamp(20px, 6vw, 30px); color: #ff5468; white-space: nowrap;
+    text-shadow: 0 2px 12px rgba(0,0,0,.85), 0 0 22px rgba(255,84,104,.45);
+    animation: noteUp .85s ease-out forwards;
+  }
+  .rules { text-align: left; margin: 18px auto 4px; max-width: 430px; padding: 0; list-style: none; }
+  .rules li {
+    position: relative; padding: 7px 0 7px 30px; line-height: 1.65; font-size: 14.5px; color: #e6dbc2;
+    border-bottom: 1px dashed rgba(243,234,216,.14);
+  }
+  .rules li:last-child { border-bottom: 0; }
+  .rules li::before {
+    content: "♪"; position: absolute; left: 4px; top: 7px; color: #ff5468; font-weight: 900;
+  }
+  .rules b { color: #ffd75e; }
+  .btn-row { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+  .btn {
+    min-height: 54px; border-radius: 14px; border: 0; font-size: 17px; font-weight: 900;
+    padding: 12px 18px; transition: transform .08s ease, filter .12s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-main {
+    background: linear-gradient(180deg, #d9263c, #9c1224); color: #fff;
+    box-shadow: 0 10px 26px rgba(176,28,46,.45), inset 0 1px 0 rgba(255,255,255,.35);
+    font-size: 19px; letter-spacing: .06em;
+  }
+  .btn-sub { background: rgba(255,255,255,.07); color: #f3ead8; border: 1px solid rgba(243,234,216,.28); }
+  .btn-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-grid .btn { font-size: 15px; min-height: 50px; padding: 10px 8px; }
+  .sound-note { margin-top: 12px; font-size: 12px; color: #978a6e; }
+
+  /* ---------- result ---------- */
+  .result-kicker { font-size: 13px; letter-spacing: .34em; color: #ff5468; font-weight: 900; }
+  .result-count { margin: 6px 0 0; line-height: 1.1; }
+  .result-count .num {
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-weight: 900;
+    font-size: clamp(64px, 19vw, 96px); color: #ffd75e; text-shadow: 0 6px 30px rgba(212,175,55,.35);
+  }
+  .result-count .unit { font-size: clamp(20px, 6vw, 28px); font-weight: 900; }
+  .result-sub { color: #cfc2a4; font-size: 15px; margin-top: 2px; }
+  .title-badge {
+    display: inline-block; margin-top: 16px; padding: 9px 22px; border-radius: 99px;
+    border: 1.5px solid #d4af37; color: #ffd75e; font-weight: 900; font-size: clamp(16px, 5vw, 20px);
+    background: rgba(212,175,55,.10);
+    font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; letter-spacing: .08em;
+  }
+  .new-best { display: none; margin-top: 10px; color: #ff8fa0; font-weight: 900; letter-spacing: .14em; }
+  .new-best.show { display: block; animation: pulse .45s ease-in-out infinite alternate; }
+  .stats {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; margin-top: 20px;
+    background: rgba(243,234,216,.14); border: 1px solid rgba(243,234,216,.14);
+    border-radius: 14px; overflow: hidden;
+  }
+  .stats .stat { background: #16121d; padding: 12px 4px 10px; }
+  .stats .s-label { font-size: 10.5px; letter-spacing: .14em; color: #a99c80; font-weight: 700; }
+  .stats .s-value { font-size: clamp(19px, 5.6vw, 25px); font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .stats .s-value small { font-size: .55em; color: #a99c80; }
+  .best-note { font-size: 11px; color: #7e735c; margin-top: 10px; }
+
+  #toast {
+    position: fixed; left: 50%; transform: translateX(-50%) translateY(20px); z-index: 80;
+    bottom: calc(22px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    background: #f3ead8; color: #17130c; font-weight: 800; font-size: 14px;
+    padding: 12px 22px; border-radius: 99px; box-shadow: 0 12px 34px rgba(0,0,0,.55);
+    opacity: 0; pointer-events: none; transition: all .25s ease; white-space: nowrap;
+    max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="hud" role="status" aria-label="ゲーム状況">
+    <div class="cell">
+      <div class="label">残り時間</div>
+      <div class="value" id="timeValue">60.0<small>秒</small></div>
+    </div>
+    <div class="cell">
+      <div class="label">ピアノ</div>
+      <div class="value" id="pianoValue">1<small>台目</small></div>
+    </div>
+    <div class="cell">
+      <div class="label">クリア</div>
+      <div class="value" id="clearValue">0<small>台</small></div>
+    </div>
+    <div class="cell">
+      <div class="label">ミス</div>
+      <div class="value" id="missValue">0<small>回</small></div>
+    </div>
+    <div class="icon-cell">
+      <button id="muteBtn" type="button" aria-label="音のオン・オフ">🔊</button>
+    </div>
+  </div>
+  <div class="timebar" id="timebar"><div id="timebarFill"></div></div>
+
+  <p class="prompt" id="prompt">次に押す音は<b>ド</b></p>
+  <div class="chips" id="chips" aria-label="進行"></div>
+
+  <div class="piano-frame" id="pianoFrame">
+    <div class="fallboard">
+      <span class="brand">KUROSUIT</span>
+      <span class="plate" id="plate">第 1 台</span>
+    </div>
+    <div class="felt"></div>
+    <div class="keys" id="keys"></div>
+    <div class="clear-banner" id="clearBanner">
+      <div>
+        <div class="big">クリア！</div>
+        <div class="sub" id="clearSub">＋7秒　次のピアノへ…</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="hint">
+    音を聞いて探りながら弾いてOK。ただし<b>違う音を押すと、最初（ド）からやり直し</b>。<br>
+    配置は変わらないので、覚えた位置を頼りに一気に通そう。黒鍵は飾りで押せません。<span class="kbd-hint">キーボードの A S D F G H J K でも弾けます。</span>
+  </p>
+</div>
+
+<div id="plusBonus">＋7秒</div>
+
+<!-- start -->
+<div class="overlay show" id="startOverlay">
+  <div class="card">
+    <div class="series">黒スーツのゲーム屋</div>
+    <svg class="broken-piano" width="264" height="138" viewBox="0 0 264 138" role="img" aria-label="ひび割れて鍵盤が傾いた、壊れたグランドピアノ">
+      <!-- floor shadow -->
+      <ellipse cx="132" cy="128" rx="112" ry="7" fill="#000" opacity=".45"/>
+      <!-- snapped strings curling out -->
+      <g fill="none" stroke="#d4af37" stroke-width="1.6" stroke-linecap="round">
+        <path d="M118 52 C104 34 84 30 74 40 C66 48 72 58 80 54"/>
+        <path d="M142 48 C136 28 118 20 106 28 C97 34 102 45 110 41"/>
+        <path d="M166 50 C168 32 184 24 194 32 C202 38 196 48 189 44"/>
+      </g>
+      <g fill="#ffd75e">
+        <circle cx="80" cy="54" r="2.4"/><circle cx="110" cy="41" r="2.4"/><circle cx="189" cy="44" r="2.4"/>
+      </g>
+      <!-- drooping, cracked lid -->
+      <path d="M42 66 L146 14 C178 2 216 16 230 44 C196 58 128 68 42 66 Z"
+            fill="#1b1b24" stroke="rgba(212,175,55,.75)" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M42 66 L146 14 C178 2 216 16 230 44 C206 52 168 60 128 64 C96 67 64 67 42 66 Z"
+            fill="none" stroke="rgba(243,234,216,.16)" stroke-width="1.4"/>
+      <!-- crack across the lid -->
+      <polyline points="96,42 112,36 118,44 134,30 142,38 160,26" fill="none"
+                stroke="#f3ead8" stroke-width="1.8" stroke-linejoin="round" opacity=".85"/>
+      <polyline points="118,44 124,54 136,52" fill="none" stroke="#f3ead8" stroke-width="1.3" opacity=".6"/>
+      <!-- broken prop stick -->
+      <path d="M188 66 L204 42" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/>
+      <path d="M208 36 L218 26" stroke="#8a6a3a" stroke-width="4" stroke-linecap="round"/>
+      <!-- body, sagging to the right -->
+      <path d="M26 68 L172 68 C208 68 234 78 232 94 C230 108 206 112 172 112 L34 112 C28 112 25 108 25 100 L25 76 C25 71 25 68 26 68 Z"
+            fill="#12121a" stroke="rgba(212,175,55,.75)" stroke-width="2" stroke-linejoin="round"/>
+      <!-- crack down the body -->
+      <polyline points="196,72 188,84 198,90 190,104" fill="none" stroke="#ff5468" stroke-width="2" stroke-linejoin="round"/>
+      <polyline points="188,84 176,88" fill="none" stroke="#ff5468" stroke-width="1.4" opacity=".7"/>
+      <!-- tilted, sunken keys -->
+      <g stroke="#8a7a52" stroke-width="1">
+        <rect x="25" y="76" width="11" height="22" fill="#fdfaf2"/>
+        <rect x="36" y="76" width="11" height="22" fill="#f4ecd9"/>
+        <polygon points="47,76 58,79 58,101 47,98" fill="#e9dcbc"/>
+        <rect x="58" y="76" width="11" height="22" fill="#fdfaf2"/>
+        <polygon points="69,80 80,76 80,94 69,99" fill="#dccda6"/>
+        <rect x="80" y="76" width="11" height="22" fill="#f4ecd9"/>
+        <polygon points="91,76 102,82 100,104 89,98" fill="#e9dcbc"/>
+      </g>
+      <!-- askew black keys, one hanging off -->
+      <g fill="#050508">
+        <rect x="33" y="76" width="6" height="13" rx="1"/>
+        <rect x="44" y="77" width="6" height="13" rx="1" transform="rotate(7 47 77)"/>
+        <rect x="66" y="76" width="6" height="13" rx="1"/>
+        <rect x="77" y="78" width="6" height="13" rx="1" transform="rotate(-11 80 78)"/>
+        <rect x="88" y="80" width="6" height="13" rx="1" transform="rotate(16 91 80)"/>
+      </g>
+      <rect x="25" y="72" width="79" height="4" fill="#b01c2e"/>
+      <!-- legs: one snapped and leaning -->
+      <path d="M44 112 L44 126" stroke="#1b1b24" stroke-width="7" stroke-linecap="round"/>
+      <path d="M44 112 L44 126" stroke="rgba(212,175,55,.5)" stroke-width="1.6"/>
+      <path d="M196 112 L202 121" stroke="#1b1b24" stroke-width="7" stroke-linecap="round"/>
+      <path d="M208 124 L216 130" stroke="#1b1b24" stroke-width="6" stroke-linecap="round"/>
+      <!-- fallen white key on the floor -->
+      <g transform="rotate(-14 122 126)">
+        <rect x="106" y="122" width="32" height="7" rx="2" fill="#f4ecd9" stroke="#8a7a52"/>
+        <line x1="117" y1="122" x2="117" y2="129" stroke="#8a7a52"/>
+        <line x1="128" y1="122" x2="128" y2="129" stroke="#8a7a52"/>
+      </g>
+      <!-- stray notes -->
+      <text x="18" y="34" font-size="22" fill="#ff5468" transform="rotate(-16 18 34)">♪</text>
+      <text x="232" y="30" font-size="17" fill="#c9a94e" transform="rotate(18 232 30)">♪</text>
+    </svg>
+    <h1 class="title">戦慄の<br><span class="red">狂ったピアノ</span></h1>
+    <p class="tagline">ひび割れたピアノの白鍵は、音がバラバラに狂っている。<br>耳だけを頼りにドレミファソラシドを奏でろ。一音でも間違えれば、ドからやり直しだ。</p>
+    <ul class="rules">
+      <li>白鍵8つに<b>ド・レ・ミ・ファ・ソ・ラ・シ・ド</b>がランダム配置。本来の位置に正しい音はない。</li>
+      <li>制限時間は<b>60秒</b>。1台クリアするごとに<b>＋7秒</b>され、配置が変わった次のピアノが来る。</li>
+      <li>音を確かめるための探り弾きはできるが、<b>次に必要な音以外を押すと進行はドへ戻る</b>。ソまで進んでいても同じ。配置は変わらず、時間の減点もない（ミスには数える）。</li>
+      <li>黒鍵は飾り。押せるのは白鍵だけ。</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn btn-main" id="startBtn" type="button">演奏開始（60秒）</button>
+      <button class="btn btn-sub" id="helpBtn" type="button">遊び方をくわしく</button>
+    </div>
+    <p class="sound-note">🔊 音が出ます。イヤホン推奨。</p>
+  </div>
+</div>
+
+<!-- help -->
+<div class="overlay" id="helpOverlay">
+  <div class="card">
+    <div class="series">HOW TO PLAY</div>
+    <h1 class="title" style="font-size:clamp(26px,7vw,36px)">遊び方</h1>
+    <ul class="rules">
+      <li>画面上部の丸が進行表。赤く光っている音が<b>次に押すべき音</b>。</li>
+      <li>白鍵を押すと音が鳴る。次の音と合っていれば進行し、その鍵盤に音名が刻まれる。</li>
+      <li>違う音を押すと、<b>そのピアノの最初（ド）からやり直し</b>。刻まれた音名も消える。ドの次でも、ソの次でも同じだ。</li>
+      <li>配置はやり直しても変わらないし、時間の減点もない。ただし「ミス」として数えられるので、覚えた配置は忘れるな。</li>
+      <li>ドから高いドまで通せたらクリア。<b>残り時間＋7秒</b>で次のピアノへ。配置は毎回シャッフル。</li>
+      <li>時間切れで終了。クリア台数とミス数で称号が決まる。</li>
+    </ul>
+    <div class="btn-row">
+      <button class="btn btn-main" id="helpCloseBtn" type="button">わかった</button>
+    </div>
+  </div>
+</div>
+
+<!-- pause (auto, on tab switch) -->
+<div class="overlay" id="pauseOverlay">
+  <div class="card">
+    <div class="series">PAUSED</div>
+    <h1 class="title" style="font-size:clamp(26px,7vw,36px)">演奏を止めた</h1>
+    <p class="tagline">画面を離れたので時間を止めてある。<br>準備ができたら再開しよう。</p>
+    <div class="btn-row">
+      <button class="btn btn-main" id="resumeBtn" type="button">再開する</button>
+      <button class="btn btn-sub" id="quitBtn" type="button">最初からやり直す</button>
+    </div>
+  </div>
+</div>
+
+<!-- result -->
+<div class="overlay" id="resultOverlay">
+  <div class="card">
+    <div class="result-kicker">時間切れ</div>
+    <div class="result-count"><span class="num" id="resCleared">0</span><span class="unit"> 台クリア</span></div>
+    <div class="result-sub" id="resReached">1台目で力尽きた</div>
+    <div><span class="title-badge" id="resTitle">音痴の入口</span></div>
+    <div class="new-best" id="newBest">★ 自己ベスト更新 ★</div>
+    <div class="stats">
+      <div class="stat"><div class="s-label">ミス</div><div class="s-value" id="resMiss">0<small> 回</small></div></div>
+      <div class="stat"><div class="s-label">的中率</div><div class="s-value" id="resAcc">0<small> %</small></div></div>
+      <div class="stat"><div class="s-label">自己ベスト</div><div class="s-value" id="resBest">0<small> 台</small></div></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-main" id="retryBtn" type="button">もう一度挑戦</button>
+      <div class="btn-grid">
+        <button class="btn btn-sub" id="shareBtn" type="button">結果を共有</button>
+        <button class="btn btn-sub" id="copyBtn" type="button">テキストをコピー</button>
+        <button class="btn btn-sub" id="imageBtn" type="button">結果画像を保存</button>
+        <button class="btn btn-sub" id="resultHelpBtn" type="button">遊び方</button>
+      </div>
+    </div>
+    <p class="best-note">自己ベストはこの画面を開いている間だけ記録されます。</p>
+  </div>
+</div>
+
+<div id="toast" role="status"></div>
+<canvas id="shareCanvas" width="1080" height="1920" style="display:none"></canvas>
+
+<script>
+(function () {
+  "use strict";
+
+  var NOTES = [
+    { name: "ド",     full: "ド",     freq: 261.63 },
+    { name: "レ",     full: "レ",     freq: 293.66 },
+    { name: "ミ",     full: "ミ",     freq: 329.63 },
+    { name: "ファ",   full: "ファ",   freq: 349.23 },
+    { name: "ソ",     full: "ソ",     freq: 392.00 },
+    { name: "ラ",     full: "ラ",     freq: 440.00 },
+    { name: "シ",     full: "シ",     freq: 493.88 },
+    { name: "ド↑",    full: "高いド", freq: 523.25 }
+  ];
+  var START_TIME = 60;
+  var BONUS = 7;
+
+  var state = "idle"; // idle | playing | transitioning | paused | ended
+  var arrangement = []; // arrangement[keyIndex] = noteIndex
+  var prevArrangementKey = "";
+  var progress = 0;
+  var cleared = 0;
+  var misses = 0;
+  var totalPresses = 0;
+  var correctPresses = 0;
+  var deadline = 0;
+  var pausedRemaining = 0;
+  var timerId = null;
+  var lastTickSecond = -1;
+  var muted = false;
+  var best = null; // {cleared, misses} for this session
+  var lastResult = null;
+  var helpReturnTo = "startOverlay";
+
+  var $ = function (id) { return document.getElementById(id); };
+  var keysEl = $("keys"), chipsEl = $("chips");
+
+  /* ---------- build piano ---------- */
+  var whiteKeys = [];
+  for (var i = 0; i < 8; i++) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "white-key";
+    b.setAttribute("aria-label", "白鍵" + (i + 1));
+    b.innerHTML = '<span class="key-num">' + (i + 1) + '</span><span class="key-label"></span>';
+    (function (idx, el) {
+      el.addEventListener("pointerdown", function (e) {
+        e.preventDefault();
+        pressKey(idx);
+      });
+    })(i, b);
+    keysEl.appendChild(b);
+    whiteKeys.push(b);
+  }
+  // decorative black keys: after white 0,1,3,4,5 (no black between ミ-ファ, シ-ド)
+  [0, 1, 3, 4, 5].forEach(function (after) {
+    var bk = document.createElement("div");
+    bk.className = "black-key";
+    bk.setAttribute("aria-hidden", "true");
+    bk.style.left = "calc(" + ((after + 1) * 12.5) + "% - 3.55%)";
+    keysEl.appendChild(bk);
+  });
+
+  var chipEls = NOTES.map(function (n) {
+    var c = document.createElement("div");
+    c.className = "chip";
+    c.textContent = n.name;
+    chipsEl.appendChild(c);
+    return c;
+  });
+
+  /* ---------- audio: piano-like synth ---------- */
+  var audioCtx = null, masterGain = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return false;
+      audioCtx = new AC();
+      var comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 8;
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = muted ? 0 : 0.9;
+      masterGain.connect(comp);
+      comp.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return true;
+  }
+  function playTone(freq, velocity, decayScale) {
+    if (!ensureAudio()) return;
+    var t = audioCtx.currentTime;
+    var filter = audioCtx.createBiquadFilter();
+    filter.type = "lowpass";
+    filter.frequency.value = Math.min(5200, freq * 9);
+    filter.Q.value = 0.4;
+    filter.connect(masterGain);
+    var partials = [
+      { mult: 1, gain: 0.85, decay: 2.4 },
+      { mult: 2, gain: 0.38, decay: 1.35 },
+      { mult: 3, gain: 0.16, decay: 0.8 },
+      { mult: 4, gain: 0.07, decay: 0.45 },
+      { mult: 5.01, gain: 0.03, decay: 0.28 }
+    ];
+    partials.forEach(function (p) {
+      var osc = audioCtx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = freq * p.mult;
+      var g = audioCtx.createGain();
+      var peak = p.gain * velocity;
+      var dec = p.decay * (decayScale || 1);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(peak, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(Math.max(peak * 0.28, 0.0002), t + dec * 0.32);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dec);
+      osc.connect(g); g.connect(filter);
+      osc.start(t); osc.stop(t + dec + 0.05);
+    });
+    // hammer thock
+    var noiseLen = Math.floor(audioCtx.sampleRate * 0.03);
+    var buffer = audioCtx.createBuffer(1, noiseLen, audioCtx.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var j = 0; j < noiseLen; j++) data[j] = (Math.random() * 2 - 1) * (1 - j / noiseLen);
+    var noise = audioCtx.createBufferSource();
+    noise.buffer = buffer;
+    var hp = audioCtx.createBiquadFilter();
+    hp.type = "highpass"; hp.frequency.value = 1400;
+    var ng = audioCtx.createGain();
+    ng.gain.value = 0.10 * velocity;
+    noise.connect(hp); hp.connect(ng); ng.connect(masterGain);
+    noise.start(t);
+  }
+  function playTick() {
+    if (!ensureAudio()) return;
+    var t = audioCtx.currentTime;
+    var osc = audioCtx.createOscillator();
+    osc.type = "square"; osc.frequency.value = 1560;
+    var g = audioCtx.createGain();
+    g.gain.setValueAtTime(0.05, t);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
+    osc.connect(g); g.connect(masterGain);
+    osc.start(t); osc.stop(t + 0.08);
+  }
+  function playClearJingle() {
+    [659.25, 783.99, 1046.5].forEach(function (f, idx) {
+      setTimeout(function () { playTone(f, 0.32, 0.55); }, idx * 85);
+    });
+  }
+  function playEndCluster() {
+    [130.81, 138.59, 196.0].forEach(function (f) { playTone(f, 0.55, 1.5); });
+  }
+  function buzz(pattern) {
+    if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch (e) {} }
+  }
+
+  /* ---------- game logic ---------- */
+  function shuffledArrangement() {
+    // derangement: no note sits in its proper position; also differs from previous piano
+    for (var attempt = 0; attempt < 200; attempt++) {
+      var arr = [0, 1, 2, 3, 4, 5, 6, 7];
+      for (var i = arr.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+      }
+      var ok = true;
+      for (var k = 0; k < 8; k++) if (arr[k] === k) { ok = false; break; }
+      if (ok && arr.join(",") !== prevArrangementKey) {
+        prevArrangementKey = arr.join(",");
+        return arr;
+      }
+    }
+    return [1, 2, 3, 4, 5, 6, 7, 0];
+  }
+
+  function remaining() {
+    if (state === "paused") return pausedRemaining;
+    return Math.max(0, (deadline - performance.now()) / 1000);
+  }
+
+  function renderHud() {
+    var rem = state === "idle" ? START_TIME : remaining();
+    var tv = $("timeValue");
+    tv.innerHTML = rem.toFixed(1) + "<small>秒</small>";
+    var danger = (state === "playing" || state === "transitioning") && rem <= 10;
+    tv.classList.toggle("danger", danger);
+    $("timebar").classList.toggle("danger", danger);
+    $("timebarFill").style.width = Math.min(100, (rem / START_TIME) * 100) + "%";
+    $("pianoValue").innerHTML = (cleared + 1) + "<small>台目</small>";
+    $("clearValue").innerHTML = cleared + "<small>台</small>";
+    $("missValue").innerHTML = misses + "<small>回</small>";
+    $("plate").textContent = "第 " + (cleared + 1) + " 台";
+  }
+
+  function renderProgress() {
+    chipEls.forEach(function (c, idx) {
+      c.classList.toggle("done", idx < progress);
+      c.classList.toggle("next", idx === progress && state !== "ended");
+    });
+    if (progress < 8) {
+      $("prompt").innerHTML = "次に押す音は<b>" + NOTES[progress].full + "</b>";
+    }
+  }
+
+  function resetKeysVisual() {
+    whiteKeys.forEach(function (el) {
+      el.classList.remove("found", "correct-flash", "wrong-flash", "pressed");
+      el.querySelector(".key-label").textContent = "";
+    });
+  }
+
+  function notePop(keyIndex, text, color) {
+    var pop = document.createElement("div");
+    pop.className = "note-pop";
+    pop.textContent = text;
+    pop.style.left = ((keyIndex + 0.5) * 12.5) + "%";
+    pop.style.bottom = "30%";
+    pop.style.fontSize = "clamp(20px,6vw,30px)";
+    if (color) pop.style.color = color;
+    keysEl.appendChild(pop);
+    setTimeout(function () { pop.remove(); }, 850);
+  }
+
+  function pressKey(keyIndex) {
+    if (state !== "playing") return;
+    ensureAudio();
+    var noteIndex = arrangement[keyIndex];
+    var el = whiteKeys[keyIndex];
+    playTone(NOTES[noteIndex].freq, 0.9, 1);
+    totalPresses++;
+    el.classList.add("pressed");
+    setTimeout(function () { el.classList.remove("pressed"); }, 170);
+
+    if (noteIndex === progress) {
+      correctPresses++;
+      progress++;
+      el.classList.add("found", "correct-flash");
+      el.querySelector(".key-label").textContent = NOTES[noteIndex].name;
+      notePop(keyIndex, "♪ " + NOTES[noteIndex].name);
+      setTimeout(function () { el.classList.remove("correct-flash"); }, 320);
+      buzz(12);
+      renderProgress();
+      if (progress >= 8) completePiano();
+    } else {
+      // Any note other than the one needed next sends the run back to ド.
+      // The arrangement stays put and there is no time penalty — just a miss.
+      misses++;
+      el.classList.add("wrong-flash");
+      setTimeout(function () { el.classList.remove("wrong-flash"); }, 260);
+      if (progress > 0) {
+        progress = 0;
+        whiteKeys.forEach(function (k) {
+          k.classList.remove("found");
+          k.querySelector(".key-label").textContent = "";
+        });
+        var pop = document.createElement("div");
+        pop.className = "reset-pop";
+        pop.textContent = "ドからやり直し！";
+        keysEl.appendChild(pop);
+        setTimeout(function () { pop.remove(); }, 900);
+        var frame = $("pianoFrame");
+        frame.classList.remove("shake");
+        void frame.offsetWidth;
+        frame.classList.add("shake");
+        setTimeout(function () { frame.classList.remove("shake"); }, 420);
+        buzz([40, 30, 40]);
+        renderProgress();
+      } else {
+        buzz(6);
+      }
+    }
+    renderHud();
+  }
+
+  function completePiano() {
+    state = "transitioning";
+    cleared++;
+    deadline += BONUS * 1000;
+    var plus = $("plusBonus");
+    plus.classList.remove("show");
+    void plus.offsetWidth;
+    plus.classList.add("show");
+    $("clearSub").textContent = "＋" + BONUS + "秒　" + (cleared + 1) + "台目のピアノへ…";
+    $("clearBanner").classList.add("show");
+    playClearJingle();
+    buzz([30, 40, 30]);
+    renderHud();
+
+    var transitionStart = performance.now();
+    setTimeout(function () {
+      arrangement = shuffledArrangement();
+      progress = 0;
+      resetKeysVisual();
+      var frame = $("pianoFrame");
+      frame.classList.remove("swap");
+      void frame.offsetWidth;
+      frame.classList.add("swap");
+      renderProgress();
+      renderHud();
+    }, 300);
+    setTimeout(function () {
+      $("clearBanner").classList.remove("show");
+      if (state === "transitioning") {
+        // pause the clock during the swap so the bonus isn't eaten by animation
+        deadline += performance.now() - transitionStart;
+        state = "playing";
+      }
+      lastTickSecond = -1;
+      renderHud();
+    }, 780);
+  }
+
+  function tick() {
+    if (state !== "playing" && state !== "transitioning") return;
+    var rem = remaining();
+    renderHud();
+    var whole = Math.ceil(rem);
+    if (rem <= 5.05 && whole !== lastTickSecond && whole > 0) {
+      lastTickSecond = whole;
+      playTick();
+    }
+    if (rem <= 0 && state === "playing") endGame();
+  }
+
+  function startGame() {
+    ensureAudio();
+    cleared = 0; misses = 0; totalPresses = 0; correctPresses = 0; progress = 0;
+    prevArrangementKey = "";
+    arrangement = shuffledArrangement();
+    resetKeysVisual();
+    $("startOverlay").classList.remove("show");
+    $("resultOverlay").classList.remove("show");
+    $("pauseOverlay").classList.remove("show");
+    $("clearBanner").classList.remove("show");
+    state = "playing";
+    deadline = performance.now() + START_TIME * 1000;
+    lastTickSecond = -1;
+    renderProgress();
+    renderHud();
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(tick, 40);
+    playTone(523.25, 0.35, 0.6);
+  }
+
+  function titleFor(c) {
+    if (c >= 9) return "伝説の調律破壊者";
+    if (c >= 7) return "黒スーツも拍手喝采";
+    if (c >= 6) return "狂ったピアノの支配者";
+    if (c >= 5) return "戦慄の耳";
+    if (c >= 4) return "調律師泣かせ";
+    if (c >= 3) return "絶対音感（自称）";
+    if (c >= 2) return "狂鍵ハンター";
+    if (c >= 1) return "耳コピ見習い";
+    return "音痴の入口";
+  }
+
+  function endGame() {
+    state = "ended";
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    playEndCluster();
+    buzz([90, 60, 140]);
+    renderHud();
+    renderProgress();
+
+    var accuracy = totalPresses > 0 ? Math.round((correctPresses / totalPresses) * 100) : 0;
+    var isNewBest = !!best && (cleared > best.cleared || (cleared === best.cleared && misses < best.misses));
+    if (!best || cleared > best.cleared || (cleared === best.cleared && misses < best.misses)) {
+      best = { cleared: cleared, misses: misses };
+    }
+    lastResult = {
+      cleared: cleared,
+      reached: cleared + 1,
+      misses: misses,
+      accuracy: accuracy,
+      title: titleFor(cleared),
+      best: best.cleared
+    };
+    $("resCleared").textContent = cleared;
+    $("resReached").textContent = (cleared + 1) + "台目のピアノで力尽きた";
+    $("resTitle").textContent = "称号「" + lastResult.title + "」";
+    $("resMiss").innerHTML = misses + "<small> 回</small>";
+    $("resAcc").innerHTML = accuracy + "<small> %</small>";
+    $("resBest").innerHTML = best.cleared + "<small> 台</small>";
+    $("newBest").classList.toggle("show", isNewBest);
+    setTimeout(function () { $("resultOverlay").classList.add("show"); }, 700);
+  }
+
+  /* ---------- share / copy / image ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2400);
+  }
+  function resultText() {
+    var r = lastResult;
+    return "🎹「戦慄の狂ったピアノ」で" + r.cleared + "台クリア！" +
+      "（" + r.reached + "台目で力尽きた／ミス" + r.misses + "回／的中率" + r.accuracy + "%）\n" +
+      "称号は「" + r.title + "」。音がバラバラなピアノでドレミファソラシド、君は何台いける？\n" +
+      "#黒スーツのゲーム屋 #戦慄の狂ったピアノ";
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text);
+    }
+    return new Promise(function (resolve, reject) {
+      var ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand("copy"); resolve(); }
+      catch (e) { reject(e); }
+      ta.remove();
+    });
+  }
+
+  function drawResultImage() {
+    var r = lastResult;
+    var cv = $("shareCanvas");
+    var ctx = cv.getContext("2d");
+    var W = 1080, H = 1920;
+    var grad = ctx.createLinearGradient(0, 0, 0, H);
+    grad.addColorStop(0, "#1d1420"); grad.addColorStop(0.55, "#0c0a12"); grad.addColorStop(1, "#07070b");
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+    var glow = ctx.createRadialGradient(W / 2, 300, 60, W / 2, 300, 720);
+    glow.addColorStop(0, "rgba(217,38,60,0.34)"); glow.addColorStop(1, "rgba(217,38,60,0)");
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = "rgba(212,175,55,0.65)"; ctx.lineWidth = 4;
+    ctx.strokeRect(44, 44, W - 88, H - 88);
+    ctx.textAlign = "center";
+
+    ctx.fillStyle = "#c9a94e";
+    ctx.font = "800 40px sans-serif";
+    ctx.fillText("黒 ス ー ツ の ゲ ー ム 屋", W / 2, 170);
+
+    ctx.fillStyle = "#f3ead8";
+    ctx.font = "900 104px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    ctx.fillText("戦慄の", W / 2, 330);
+    ctx.fillStyle = "#ff5468";
+    ctx.fillText("狂ったピアノ", W / 2, 462);
+
+    ctx.fillStyle = "#cfc2a4";
+    ctx.font = "700 42px sans-serif";
+    ctx.fillText("60秒で何台クリアできるか", W / 2, 552);
+
+    ctx.fillStyle = "#ffd75e";
+    ctx.font = "900 330px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    ctx.fillText(String(r.cleared), W / 2 - 70, 940);
+    ctx.font = "900 84px sans-serif";
+    ctx.fillText("台クリア", W / 2 + 215, 940);
+
+    ctx.fillStyle = "#f3ead8";
+    ctx.font = "700 46px sans-serif";
+    ctx.fillText(r.reached + "台目のピアノで力尽きた", W / 2, 1045);
+
+    // title badge
+    ctx.font = "900 58px 'Hiragino Mincho ProN','Yu Mincho',serif";
+    var badgeText = "称号「" + r.title + "」";
+    var bw = ctx.measureText(badgeText).width + 90;
+    ctx.strokeStyle = "#d4af37"; ctx.lineWidth = 4;
+    ctx.fillStyle = "rgba(212,175,55,0.12)";
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect((W - bw) / 2, 1115, bw, 108, 54);
+    else ctx.rect((W - bw) / 2, 1115, bw, 108);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#ffd75e";
+    ctx.fillText(badgeText, W / 2, 1188);
+
+    ctx.fillStyle = "#e6dbc2";
+    ctx.font = "800 48px sans-serif";
+    ctx.fillText("ミス " + r.misses + "回　／　的中率 " + r.accuracy + "%", W / 2, 1345);
+    ctx.fillStyle = "#a99c80";
+    ctx.font = "700 40px sans-serif";
+    ctx.fillText("自己ベスト " + r.best + "台", W / 2, 1425);
+
+    // piano at the bottom
+    var px = 90, pw = W - 180, py = 1520, ph = 270, kw = pw / 8;
+    ctx.fillStyle = "#b01c2e"; ctx.fillRect(px, py - 16, pw, 12);
+    for (var i = 0; i < 8; i++) {
+      var kg = ctx.createLinearGradient(0, py, 0, py + ph);
+      kg.addColorStop(0, "#fdfaf2"); kg.addColorStop(1, "#e2d5b8");
+      ctx.fillStyle = kg;
+      ctx.fillRect(px + i * kw + 1.5, py, kw - 3, ph);
+    }
+    ctx.fillStyle = "#0c0c11";
+    [0, 1, 3, 4, 5].forEach(function (after) {
+      ctx.fillRect(px + (after + 1) * kw - kw * 0.30, py, kw * 0.60, ph * 0.60);
+    });
+    ctx.fillStyle = "#978a6e";
+    ctx.font = "700 36px sans-serif";
+    ctx.fillText("#黒スーツのゲーム屋　#戦慄の狂ったピアノ", W / 2, 1870);
+    return cv;
+  }
+
+  /* ---------- wiring ---------- */
+  $("startBtn").addEventListener("click", startGame);
+  $("retryBtn").addEventListener("click", startGame);
+  $("helpBtn").addEventListener("click", function () {
+    helpReturnTo = "startOverlay";
+    $("startOverlay").classList.remove("show");
+    $("helpOverlay").classList.add("show");
+  });
+  $("resultHelpBtn").addEventListener("click", function () {
+    helpReturnTo = "resultOverlay";
+    $("resultOverlay").classList.remove("show");
+    $("helpOverlay").classList.add("show");
+  });
+  $("helpCloseBtn").addEventListener("click", function () {
+    $("helpOverlay").classList.remove("show");
+    $(helpReturnTo).classList.add("show");
+  });
+  $("muteBtn").addEventListener("click", function () {
+    muted = !muted;
+    $("muteBtn").textContent = muted ? "🔇" : "🔊";
+    if (masterGain) masterGain.gain.value = muted ? 0 : 0.9;
+    toast(muted ? "音をオフにした" : "音をオンにした");
+  });
+  $("copyBtn").addEventListener("click", function () {
+    if (!lastResult) return;
+    copyText(resultText()).then(
+      function () { toast("結果テキストをコピーした"); },
+      function () { toast("コピーできなかった"); }
+    );
+  });
+  $("shareBtn").addEventListener("click", function () {
+    if (!lastResult) return;
+    var text = resultText();
+    if (navigator.share) {
+      navigator.share({ title: "戦慄の狂ったピアノ", text: text }).catch(function () {});
+    } else {
+      copyText(text).then(
+        function () { toast("共有できない環境なのでコピーした"); },
+        function () { toast("コピーできなかった"); }
+      );
+    }
+  });
+  $("imageBtn").addEventListener("click", function () {
+    if (!lastResult) return;
+    var cv = drawResultImage();
+    var done = function (blob) {
+      if (!blob) { toast("画像を作れなかった"); return; }
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "senritsu-piano-" + lastResult.cleared + "dai.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+      toast("結果画像を保存した");
+    };
+    if (cv.toBlob) cv.toBlob(done, "image/png");
+    else toast("この環境では画像保存できない");
+  });
+  $("resumeBtn").addEventListener("click", function () {
+    $("pauseOverlay").classList.remove("show");
+    deadline = performance.now() + pausedRemaining * 1000;
+    state = "playing";
+    lastTickSecond = -1;
+    if (timerId) clearInterval(timerId);
+    timerId = setInterval(tick, 40);
+    renderHud();
+  });
+  $("quitBtn").addEventListener("click", function () {
+    $("pauseOverlay").classList.remove("show");
+    state = "idle";
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    cleared = 0; misses = 0; progress = 0;
+    resetKeysVisual();
+    renderProgress();
+    renderHud();
+    $("startOverlay").classList.add("show");
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.repeat) return;
+    var map = { a: 0, s: 1, d: 2, f: 3, g: 4, h: 5, j: 6, k: 7 };
+    var idx = map[(e.key || "").toLowerCase()];
+    if (idx !== undefined) pressKey(idx);
+  });
+
+  document.addEventListener("visibilitychange", function () {
+    if (document.hidden && (state === "playing" || state === "transitioning")) {
+      pausedRemaining = remaining();
+      state = "paused";
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      $("clearBanner").classList.remove("show");
+      $("pauseOverlay").classList.add("show");
+      renderHud();
+    }
+  });
+
+  // initial paint behind the start card
+  arrangement = shuffledArrangement();
+  renderProgress();
+  renderHud();
+})();
+</script>
+</body>
+</html>

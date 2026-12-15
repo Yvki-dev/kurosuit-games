@@ -19,17 +19,35 @@
   h1 { margin: 10px 0 8px; font-size: clamp(32px, 9vw, 54px); line-height: 1.1; }
   .lead { color: #cfc9bd; line-height: 1.8; margin: 0 0 28px; }
   .game {
-    display: block;
+    display: flex;
+    align-items: stretch;
+    gap: 20px;
     text-decoration: none;
     color: inherit;
     background: #1b1b22;
     border: 1px solid #34343f;
     border-radius: 20px;
-    padding: 22px;
+    padding: 18px;
+    margin-bottom: 18px;
   }
   .game:active { transform: scale(.99); }
-  .game h2 { margin: 0 0 8px; font-size: 26px; }
+  .cover {
+    width: 132px;
+    aspect-ratio: 9 / 16;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: 14px;
+    background: #101014;
+  }
+  .game-body { min-width: 0; padding: 4px 0; }
+  .game h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
   .game p { margin: 0; color: #cfc9bd; line-height: 1.7; }
+  @media (max-width: 520px) {
+    .game { gap: 14px; padding: 14px; }
+    .cover { width: 104px; border-radius: 10px; }
+    .game h2 { font-size: 22px; }
+    .game p { font-size: 14px; line-height: 1.65; }
+  }
   .play {
     display: inline-block;
     margin-top: 18px;
@@ -48,10 +66,22 @@
   <h1>黒スーツのゲーム屋</h1>
   <p class="lead">今日も黒スーツの男が、箱入りのゲームを持ってきた。動画で見たゲームを、ここで実際に遊べます。</p>
 
+  <a class="game" href="./piano/">
+    <img class="cover" src="./assets/cover-piano.jpg" alt="戦慄の狂ったピアノの動画カバー" loading="lazy">
+    <div class="game-body">
+      <h2>戦慄の狂ったピアノ</h2>
+      <p>白鍵の音階がランダムなピアノ。間違えたらドからやり直し。60秒で何台完成できる？</p>
+      <span class="play">実際に弾く</span>
+    </div>
+  </a>
+
   <a class="game" href="./button/">
-    <h2>5%で死ぬボタン</h2>
-    <p>押すたび95%で5万円。ただし5%で死んで、貯めたお金は全額没収。あなたは何回押す？</p>
-    <span class="play">実際に押す</span>
+    <img class="cover" src="./assets/cover-button.jpg" alt="5%で死ぬボタンの動画カバー" loading="lazy">
+    <div class="game-body">
+      <h2>5%で死ぬボタン</h2>
+      <p>押すたび95%で5万円。ただし5%で死んで、貯めたお金は全額没収。あなたは何回押す？</p>
+      <span class="play">実際に押す</span>
+    </div>
   </a>
 
   <footer>※ゲーム内のお金は架空です。実際の金銭のやり取りはありません。</footer>
