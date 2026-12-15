@@ -6,6 +6,11 @@
 <title>黒スーツのゲーム屋｜ゲーム一覧</title>
 <meta name="description" content="黒スーツの男が持ってきたゲームを実際に遊べるページです。">
 <style>
+  @font-face {
+    font-family: "Torino Glitch";
+    src: url("./assets/fonts/torino-glitch.woff2") format("woff2");
+    font-display: swap;
+  }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -15,9 +20,15 @@
     font-family: system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
   }
   main { width: min(720px, 100%); margin: 0 auto; padding: 40px 20px 56px; }
-  .kicker { color: #c9a86a; font-weight: 700; letter-spacing: .12em; font-size: 13px; }
-  h1 { margin: 10px 0 8px; font-size: clamp(32px, 9vw, 54px); line-height: 1.1; }
-  .lead { color: #cfc9bd; line-height: 1.8; margin: 0 0 28px; }
+  h1 {
+    margin: 10px 0 8px;
+    font-size: clamp(32px, 9vw, 54px);
+    line-height: 1.1;
+    text-align: center;
+    font-family: "Torino Glitch", system-ui, sans-serif;
+    font-weight: 400;
+  }
+  .lead { color: #cfc9bd; line-height: 1.8; margin: 0 0 28px; text-align: center; }
   .game {
     display: flex;
     align-items: stretch;
@@ -40,7 +51,13 @@
     background: #101014;
   }
   .game-body { min-width: 0; padding: 4px 0; }
-  .game h2 { margin: 0 0 8px; font-size: 26px; line-height: 1.25; }
+  .game h2 {
+    margin: 0 0 8px;
+    font-size: 26px;
+    line-height: 1.25;
+    font-family: "Torino Glitch", system-ui, sans-serif;
+    font-weight: 400;
+  }
   .game p { margin: 0; color: #cfc9bd; line-height: 1.7; }
   @media (max-width: 520px) {
     .game { gap: 14px; padding: 14px; }
@@ -58,11 +75,175 @@
     border-radius: 999px;
   }
   footer { margin-top: 28px; color: #8f8a80; font-size: 13px; line-height: 1.7; }
+
+  /* ハンバーガーメニュー */
+  .menu-btn {
+    position: fixed;
+    top: 14px;
+    right: 14px;
+    z-index: 60;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    border: 1px solid #34343f;
+    background: rgba(27, 27, 34, .92);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0;
+  }
+  .menu-btn span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    background: #f5f1e8;
+    border-radius: 2px;
+    transition: transform .25s, opacity .25s;
+  }
+  .menu-btn.open span:nth-child(1) { transform: translateY(8px) rotate(45deg); }
+  .menu-btn.open span:nth-child(2) { opacity: 0; }
+  .menu-btn.open span:nth-child(3) { transform: translateY(-8px) rotate(-45deg); }
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, .55);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s;
+    z-index: 50;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    z-index: 55;
+    width: min(340px, 86vw);
+    height: 100dvh;
+    overflow-y: auto;
+    background: #17171f;
+    border-left: 1px solid #34343f;
+    padding: 76px 22px 32px;
+    transform: translateX(105%);
+    transition: transform .28s ease;
+  }
+  .drawer.open { transform: translateX(0); }
+  .drawer h3 {
+    margin: 26px 0 10px;
+    font-size: 15px;
+    letter-spacing: .08em;
+    color: #c9a86a;
+  }
+  .drawer h3:first-child { margin-top: 0; }
+  .drawer details {
+    border: 1px solid #2c2c38;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    background: #1b1b22;
+  }
+  .drawer summary { cursor: pointer; font-weight: 700; line-height: 1.5; }
+  .drawer details p { margin: 10px 0 2px; color: #cfc9bd; font-size: 14px; line-height: 1.75; }
+  .record {
+    border: 1px solid #2c2c38;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    background: #1b1b22;
+  }
+  .record .r-title { font-weight: 800; margin-bottom: 6px; }
+  .record .r-line { color: #cfc9bd; font-size: 14px; line-height: 1.8; }
+  .record .r-line b { color: #f5f1e8; }
+  .sns a {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid #2c2c38;
+    border-radius: 12px;
+    padding: 13px 14px;
+    margin-bottom: 8px;
+    background: #1b1b22;
+    font-weight: 700;
+  }
+  .sns a small { color: #9b9585; font-weight: 600; }
 </style>
 </head>
 <body>
+<button class="menu-btn" id="menuBtn" aria-label="メニューを開く" aria-expanded="false">
+  <span></span><span></span><span></span>
+</button>
+<div class="overlay" id="overlay"></div>
+<nav class="drawer" id="drawer" aria-label="メニュー">
+  <h3>よくある質問</h3>
+  <details>
+    <summary>このサイトは何ですか？</summary>
+    <p>黒スーツの男が箱入りのゲームを持ってくるショート動画「黒スーツのゲーム屋」のゲーム置き場です。動画で見たゲームを、ここで実際に遊べます。</p>
+  </details>
+  <details>
+    <summary>お金はかかりますか？</summary>
+    <p>かかりません。ゲーム内のお金はすべて架空で、実際の金銭のやり取りはありません。</p>
+  </details>
+  <details>
+    <summary>記録はどこに保存されますか？</summary>
+    <p>あなたのブラウザの中だけに保存されます。外部に送信されることはありません。ブラウザのサイトデータを削除すると記録も消えます。</p>
+  </details>
+  <details>
+    <summary>新しいゲームはいつ増えますか？</summary>
+    <p>新しい動画が出るたびに、この一覧の先頭に追加されます。SNSをフォローして待っていてください。</p>
+  </details>
+
+  <h3>あなたの記録</h3>
+  <div class="record">
+    <div class="r-title">戦慄の狂ったピアノ</div>
+    <div class="r-line" id="recordPiano">まだ記録がありません。</div>
+  </div>
+  <div class="record">
+    <div class="r-title">5%で死ぬボタン</div>
+    <div class="r-line" id="recordButton">まだ記録がありません。</div>
+  </div>
+
+  <h3>SNS</h3>
+  <div class="sns">
+    <a href="https://www.instagram.com/kurosuit.gameya/" target="_blank" rel="noopener">Instagram <small>@kurosuit.gameya</small></a>
+    <a href="https://www.youtube.com/@suit.gameya" target="_blank" rel="noopener">YouTube <small>@suit.gameya</small></a>
+    <a href="https://www.tiktok.com/@5v1tn" target="_blank" rel="noopener">TikTok <small>@5v1tn</small></a>
+  </div>
+
+  <h3>更新履歴</h3>
+  <details>
+    <summary>2026年12月16日</summary>
+    <p>サイトの見た目を更新。メニュー（よくある質問・あなたの記録・SNS・更新履歴・プライバシーポリシー）を追加。</p>
+  </details>
+  <details>
+    <summary>2026年12月15日</summary>
+    <p>「戦慄の狂ったピアノ」を追加。</p>
+  </details>
+  <details>
+    <summary>2026年12月14日</summary>
+    <p>「黒スーツのゲーム屋」開店。「5%で死ぬボタン」を公開。</p>
+  </details>
+
+  <h3>プライバシーポリシー</h3>
+  <details>
+    <summary>記録の保存について</summary>
+    <p>自己ベストなどの記録は、あなたのブラウザ内（ローカルストレージ）にのみ保存されます。外部のサーバーへ送信されることはありません。</p>
+  </details>
+  <details>
+    <summary>個人情報の収集について</summary>
+    <p>このサイトでは、氏名・メールアドレスなどの個人情報を収集していません。アカウント登録も不要です。</p>
+  </details>
+  <details>
+    <summary>記録の削除について</summary>
+    <p>ブラウザのサイトデータを削除することで、保存された記録はいつでも消去できます。</p>
+  </details>
+</nav>
+
 <main>
-  <div class="kicker">BLACK SUIT GAMES</div>
   <h1>黒スーツのゲーム屋</h1>
   <p class="lead">今日も黒スーツの男が、箱入りのゲームを持ってきた。動画で見たゲームを、ここで実際に遊べます。</p>
 
@@ -86,5 +267,42 @@
 
   <footer>※ゲーム内のお金は架空です。実際の金銭のやり取りはありません。</footer>
 </main>
+
+<script>
+  var menuBtn = document.getElementById("menuBtn");
+  var drawer = document.getElementById("drawer");
+  var overlay = document.getElementById("overlay");
+  function setMenu(open) {
+    menuBtn.classList.toggle("open", open);
+    drawer.classList.toggle("open", open);
+    overlay.classList.toggle("show", open);
+    menuBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    menuBtn.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+  }
+  menuBtn.addEventListener("click", function () {
+    setMenu(!drawer.classList.contains("open"));
+  });
+  overlay.addEventListener("click", function () { setMenu(false); });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape") setMenu(false);
+  });
+
+  function fmt(n) { return Number(n || 0).toLocaleString("ja-JP"); }
+  try {
+    var piano = JSON.parse(localStorage.getItem("kurosuit.pianoBest.v1") || "null");
+    if (piano && piano.cleared != null) {
+      document.getElementById("recordPiano").innerHTML =
+        "自己ベスト <b>" + fmt(piano.cleared) + "台</b>（ミス " + fmt(piano.misses) + "回）";
+    }
+  } catch (e) {}
+  try {
+    var btn = JSON.parse(localStorage.getItem("deathButton.v1") || "null");
+    if (btn && btn.plays > 0) {
+      document.getElementById("recordButton").innerHTML =
+        "最高確定金額 <b>" + fmt(btn.bestAmount) + "円</b><br>" +
+        "最多成功 <b>" + fmt(btn.bestCount) + "回</b>／プレイ " + fmt(btn.plays) + "回";
+    }
+  } catch (e) {}
+</script>
 </body>
 </html>

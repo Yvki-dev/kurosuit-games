@@ -455,7 +455,7 @@
         <button class="btn btn-sub" id="resultHelpBtn" type="button">遊び方</button>
       </div>
     </div>
-    <p class="best-note">自己ベストはこの画面を開いている間だけ記録されます。</p>
+    <p class="best-note">自己ベストはこのブラウザに記録されます。</p>
   </div>
 </div>
 
@@ -492,7 +492,8 @@
   var timerId = null;
   var lastTickSecond = -1;
   var muted = false;
-  var best = null; // {cleared, misses} for this session
+  var best = null; // {cleared, misses}, persisted in this browser
+  try { best = JSON.parse(localStorage.getItem("kurosuit.pianoBest.v1") || "null"); } catch (e) {}
   var lastResult = null;
   var helpReturnTo = "startOverlay";
 
@@ -828,6 +829,7 @@
     var isNewBest = !!best && (cleared > best.cleared || (cleared === best.cleared && misses < best.misses));
     if (!best || cleared > best.cleared || (cleared === best.cleared && misses < best.misses)) {
       best = { cleared: cleared, misses: misses };
+      try { localStorage.setItem("kurosuit.pianoBest.v1", JSON.stringify(best)); } catch (e) {}
     }
     lastResult = {
       cleared: cleared,
