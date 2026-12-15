@@ -21,7 +21,7 @@
     overflow-x: hidden;
   }
   button { font-family: inherit; cursor: pointer; }
-  .wrap { max-width: 960px; margin: 0 auto; padding: 14px 14px 28px; }
+  .wrap { max-width: 960px; margin: 0 auto; padding: 66px 14px 28px; }
 
   /* ---------- HUD ---------- */
   .hud {
@@ -448,6 +448,7 @@
     </div>
     <div class="btn-row">
       <button class="btn btn-main" id="retryBtn" type="button">もう一度挑戦</button>
+      <a class="btn btn-sub" href="../" style="display:block;text-align:center;text-decoration:none">← ゲーム一覧に戻る</a>
       <div class="btn-grid">
         <button class="btn btn-sub" id="shareBtn" type="button">結果を共有</button>
         <button class="btn btn-sub" id="copyBtn" type="button">テキストをコピー</button>
@@ -722,7 +723,7 @@
         keysEl.appendChild(pop);
         setTimeout(function () { pop.remove(); }, 900);
         var frame = $("pianoFrame");
-        frame.classList.remove("shake");
+        frame.classList.remove("shake", "swap");
         void frame.offsetWidth;
         frame.classList.add("shake");
         setTimeout(function () { frame.classList.remove("shake"); }, 420);
@@ -763,6 +764,7 @@
     }, 300);
     setTimeout(function () {
       $("clearBanner").classList.remove("show");
+      $("pianoFrame").classList.remove("swap");
       if (state === "transitioning") {
         // pause the clock during the swap so the bonus isn't eaten by animation
         deadline += performance.now() - transitionStart;
