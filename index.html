@@ -11,6 +11,24 @@
     src: url("./assets/fonts/torino-glitch.woff2") format("woff2");
     font-display: swap;
   }
+  @font-face {
+    font-family: "KuroHana Mincho";
+    src: url("./assets/fonts/kurohana-mincho.woff2") format("woff2");
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Haretsu Mincho";
+    src: url("./assets/fonts/haretsu-mincho.woff2") format("woff2");
+    font-display: swap;
+  }
+  @font-face {
+    font-family: "Kaibunsyo";
+    src: url("./assets/fonts/kaibunsyo.woff2") format("woff2");
+    font-display: swap;
+  }
+  .game h2.title-tray { font-family: "KuroHana Mincho", serif; color: #f0c850; }
+  .game h2.title-piano { font-family: "Haretsu Mincho", serif; color: #f5f5f5; }
+  .game h2.title-wanted { font-family: "Kaibunsyo", sans-serif; color: #f5f5f5; }
   * { box-sizing: border-box; }
   body {
     margin: 0;
@@ -199,6 +217,10 @@
 
   <h3>あなたの記録</h3>
   <div class="record">
+    <div class="r-title">お金数えトレイ</div>
+    <div class="r-line" id="recordTray">まだ記録がありません。</div>
+  </div>
+  <div class="record">
     <div class="r-title">戦慄の狂ったピアノ</div>
     <div class="r-line" id="recordPiano">まだ記録がありません。</div>
   </div>
@@ -217,6 +239,7 @@
   <h3>更新履歴</h3>
   <details>
     <summary>更新履歴を見る</summary>
+    <p><strong>2026年12月17日</strong><br>「お金数えトレイ」を追加。</p>
     <p><strong>2026年12月16日</strong><br>サイトの見た目を更新。メニュー（よくある質問・あなたの記録・SNS・更新履歴・プライバシーポリシー）を追加。</p>
     <p><strong>2026年12月15日</strong><br>「戦慄の狂ったピアノ」を追加。</p>
     <p><strong>2026年12月14日</strong><br>「黒スーツのゲーム屋」開店。「5%で死ぬボタン」を公開。</p>
@@ -241,10 +264,19 @@
   <h1>黒スーツのゲーム屋</h1>
   <p class="lead">今日も黒スーツの男が、箱入りのゲームを持ってきた。動画で見たゲームを、ここで実際に遊べます。</p>
 
+  <a class="game" href="./tray/">
+    <img class="cover" src="./assets/cover-tray.jpg" alt="お金数えトレイの動画カバー" loading="lazy">
+    <div class="game-body">
+      <h2 class="title-tray">お金数えトレイ</h2>
+      <p>トレイに乗った硬貨とお札の合計を数えて入力。ミスは−5秒。60秒で何トレイ捌ける？</p>
+      <span class="play">実際に数える</span>
+    </div>
+  </a>
+
   <a class="game" href="./piano/">
     <img class="cover" src="./assets/cover-piano.jpg" alt="戦慄の狂ったピアノの動画カバー" loading="lazy">
     <div class="game-body">
-      <h2>戦慄の狂ったピアノ</h2>
+      <h2 class="title-piano">戦慄の狂ったピアノ</h2>
       <p>白鍵の音階がランダムなピアノ。間違えたらドからやり直し。60秒で何台完成できる？</p>
       <span class="play">実際に弾く</span>
     </div>
@@ -282,6 +314,13 @@
   });
 
   function fmt(n) { return Number(n || 0).toLocaleString("ja-JP"); }
+  try {
+    var tray = JSON.parse(localStorage.getItem("kurosuit.trayBest.v1") || "null");
+    if (tray && tray.trays != null) {
+      document.getElementById("recordTray").innerHTML =
+        "自己ベスト <b>" + fmt(tray.trays) + "トレイ</b>（" + fmt(tray.total) + "円 数えた）";
+    }
+  } catch (e) {}
   try {
     var piano = JSON.parse(localStorage.getItem("kurosuit.pianoBest.v1") || "null");
     if (piano && piano.cleared != null) {

@@ -1,0 +1,970 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light" />
+<link rel="icon" href="data:," />
+<title>お金数えトレイ</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: ui-rounded, "Hiragino Maru Gothic ProN", "Hiragino Sans",
+      "Noto Sans JP", "Yu Gothic UI", "Meiryo", sans-serif;
+    background:
+      radial-gradient(120% 70% at 50% -10%, #fff7d6 0%, rgba(255,247,214,0) 55%),
+      linear-gradient(180deg, #d9f4e8 0%, #bfeeda 46%, #a5e3cd 100%);
+    color: #173b31;
+    min-height: 100dvh;
+    padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow-x: hidden;
+  }
+  button { font-family: inherit; cursor: pointer; }
+  .wrap { max-width: 500px; margin: 0 auto; padding: 10px 14px 18px; }
+
+  /* ---------- top bar ---------- */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    min-height: 40px; margin-bottom: 6px;
+  }
+  .back-link {
+    display: inline-flex; align-items: center; gap: 4px;
+    min-height: 38px; padding: 6px 14px 6px 10px;
+    background: rgba(255,255,255,.75); color: #14604a;
+    border: 2px solid rgba(20,96,74,.25); border-radius: 999px;
+    font-size: 14px; font-weight: 700; text-decoration: none;
+  }
+  .back-link:active { transform: scale(.96); }
+  .sound-btn {
+    min-width: 44px; min-height: 38px; padding: 6px 12px;
+    background: rgba(255,255,255,.75); color: #14604a;
+    border: 2px solid rgba(20,96,74,.25); border-radius: 999px;
+    font-size: 14px; font-weight: 700;
+  }
+  .sound-btn:active { transform: scale(.96); }
+
+  /* ---------- start screen ---------- */
+  .hero { text-align: center; padding: 6px 0 2px; }
+  .series-tag {
+    display: inline-block; background: #173b31; color: #ffe9a8;
+    font-size: 12px; font-weight: 800; letter-spacing: .14em;
+    padding: 5px 14px; border-radius: 999px;
+  }
+  h1.title {
+    margin: 12px 0 4px; font-size: clamp(34px, 9.5vw, 46px);
+    line-height: 1.15; font-weight: 900; letter-spacing: .02em; color: #0f4d3a;
+    text-shadow: 0 3px 0 rgba(255,255,255,.65);
+  }
+  h1.title .accent { color: #e07b1f; }
+  .subtitle { margin: 0 0 14px; font-size: 15px; font-weight: 700; color: #2c6a56; }
+
+  .demo-tray {
+    position: relative; width: min(88%, 360px); aspect-ratio: 4 / 2.6;
+    margin: 0 auto 16px;
+    background: linear-gradient(160deg, #2e8b74, #1d6a56 60%, #175741);
+    border-radius: 22px;
+    box-shadow: 0 14px 28px rgba(15,77,58,.35), inset 0 3px 0 rgba(255,255,255,.35),
+      inset 0 -10px 18px rgba(0,0,0,.25);
+    container-type: inline-size;
+  }
+  .demo-tray::before {
+    content: ""; position: absolute; inset: 9px; border-radius: 15px;
+    border: 3px solid rgba(255,255,255,.28);
+    background: radial-gradient(90% 90% at 50% 30%, rgba(255,255,255,.16), rgba(0,0,0,.12));
+  }
+
+  .howto {
+    background: rgba(255,255,255,.82); border-radius: 18px;
+    padding: 14px 16px 12px; margin-bottom: 12px;
+    box-shadow: 0 6px 16px rgba(15,77,58,.14);
+    text-align: left;
+  }
+  .howto h2 { margin: 0 0 8px; font-size: 16px; color: #0f4d3a; }
+  .howto ol { margin: 0; padding-left: 1.35em; font-size: 14.5px; line-height: 1.75; font-weight: 600; }
+  .rule-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    font-size: 13px; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+    background: #e8f7ef; color: #14604a; border: 2px solid #bfe6d2;
+  }
+  .chip.bad { background: #fdeceb; color: #b3372c; border-color: #f5c6c1; }
+  .chip.good { background: #fff3d9; color: #9a5b00; border-color: #f2ddab; }
+
+  .best-line { text-align: center; font-size: 14px; font-weight: 800; color: #14604a; margin: 4px 0 12px; min-height: 20px; }
+
+  .big-btn {
+    display: block; width: 100%; min-height: 62px; border: none; border-radius: 18px;
+    background: linear-gradient(180deg, #ffb03a, #f28c13);
+    color: #fff; font-size: 22px; font-weight: 900; letter-spacing: .06em;
+    box-shadow: 0 6px 0 #c46a05, 0 12px 22px rgba(196,106,5,.35);
+    text-shadow: 0 2px 0 rgba(0,0,0,.18);
+  }
+  .big-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #c46a05, 0 6px 12px rgba(196,106,5,.3); }
+
+  /* ---------- HUD ---------- */
+  .hud { display: flex; align-items: stretch; gap: 8px; margin-bottom: 8px; }
+  .hud-card {
+    background: rgba(255,255,255,.85); border-radius: 14px; padding: 6px 10px;
+    box-shadow: 0 4px 10px rgba(15,77,58,.12); text-align: center;
+  }
+  .hud-card .label { font-size: 11px; font-weight: 800; color: #5b8a79; letter-spacing: .08em; }
+  .hud-card .value { font-size: 24px; font-weight: 900; line-height: 1.1; color: #0f4d3a; font-variant-numeric: tabular-nums; }
+  .hud-time { flex: 1.35; }
+  .hud-time .value.danger { color: #d93a2b; animation: pulse .5s infinite alternate; }
+  @keyframes pulse { from { transform: scale(1); } to { transform: scale(1.12); } }
+  .hud-tray { flex: 1; }
+  .hud-streak { flex: 1; }
+  .hud-streak .value { color: #e07b1f; }
+  .timebar {
+    height: 12px; border-radius: 999px; background: rgba(15,77,58,.18);
+    overflow: hidden; margin-bottom: 10px;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.18);
+  }
+  .timebar-fill {
+    height: 100%; width: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, #27b07f, #7ed957);
+    transition: width .08s linear;
+  }
+  .timebar-fill.danger { background: linear-gradient(90deg, #e23b2e, #ff8a3d); }
+
+  /* ---------- tray & money ---------- */
+  .tray-zone { position: relative; }
+  .tray {
+    position: relative;
+    width: min(100%, max(270px, calc((100dvh - 348px) * 1.3333)));
+    aspect-ratio: 4 / 3;
+    margin: 0 auto;
+    background: linear-gradient(160deg, #2e8b74, #1d6a56 60%, #175741);
+    border-radius: 24px;
+    box-shadow: 0 16px 30px rgba(15,77,58,.38), inset 0 3px 0 rgba(255,255,255,.35),
+      inset 0 -12px 20px rgba(0,0,0,.28);
+    container-type: inline-size;
+    overflow: hidden;
+  }
+  .tray::before {
+    content: ""; position: absolute; inset: 10px; border-radius: 16px;
+    border: 3px solid rgba(255,255,255,.28);
+    background: radial-gradient(90% 90% at 50% 28%, rgba(255,255,255,.17), rgba(0,0,0,.14));
+    pointer-events: none;
+  }
+  .tray.shake { animation: shake .4s; }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    20% { transform: translateX(-9px); } 40% { transform: translateX(8px); }
+    60% { transform: translateX(-6px); } 80% { transform: translateX(5px); }
+  }
+  .tray.flash-bad::after {
+    content: ""; position: absolute; inset: 0; background: rgba(227,59,46,.35);
+    animation: fadeout .45s forwards; pointer-events: none; z-index: 60;
+  }
+  .tray.flash-good::after {
+    content: ""; position: absolute; inset: 0; background: rgba(126,217,87,.32);
+    animation: fadeout .5s forwards; pointer-events: none; z-index: 60;
+  }
+  @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
+
+  .money {
+    position: absolute; transform: translate(-50%, -50%);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    animation: drop .32s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  @keyframes drop {
+    from { transform: translate(-50%, -78%) scale(.6); opacity: 0; }
+    to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .money, .tray.shake, .hud-time .value.danger { animation: none; }
+  }
+
+  /* coins */
+  .coin {
+    aspect-ratio: 1; border-radius: 50%;
+    box-shadow: 0 4px 7px rgba(0,0,0,.38), inset 0 2px 3px rgba(255,255,255,.75),
+      inset 0 -3px 5px rgba(0,0,0,.28);
+    line-height: 1;
+  }
+  .coin::after {
+    content: ""; position: absolute; inset: 7%; border-radius: 50%;
+    border: 2px solid rgba(0,0,0,.16);
+    box-shadow: inset 0 1px 2px rgba(255,255,255,.6);
+    pointer-events: none;
+  }
+  .coin .num {
+    font-weight: 900; position: relative; z-index: 2;
+    font-size: 20px; font-size: 5.6cqw;
+    text-shadow: 0 1px 0 rgba(255,255,255,.7);
+  }
+  .coin .yen {
+    font-weight: 800; position: relative; z-index: 2;
+    font-size: 11px; font-size: 3cqw; margin-top: .12em;
+    text-shadow: 0 1px 0 rgba(255,255,255,.7);
+  }
+  .coin.d1   { background: radial-gradient(circle at 35% 30%, #f4f7fa, #c9d3dc 55%, #9fb0bd); color: #43535f; }
+  .coin.d5   { background: radial-gradient(circle at 35% 30%, #ffe9a8, #eec25e 55%, #c79a2e); color: #6e5205; }
+  .coin.d10  { background: radial-gradient(circle at 35% 30%, #f2b183, #d07f45 55%, #a35a28); color: #5e2f0e; }
+  .coin.d50  { background: radial-gradient(circle at 35% 30%, #fbfdff, #dbe4ec 55%, #a9bac7); color: #3c4c59; }
+  .coin.d100 { background: radial-gradient(circle at 35% 30%, #ffffff, #e3ebf2 55%, #b3c3d1); color: #33475a; }
+  .coin.d500 {
+    background: radial-gradient(circle at 50% 50%, #eef3f8 0 56%, #d9b64f 57% 78%, #b98f24 100%);
+    color: #4a3a05;
+  }
+  .coin.d500::after { inset: 20%; border-color: rgba(120,90,10,.35); }
+  .coin.d500 .num { font-size: 18px; font-size: 5cqw; }
+  .coin.holed::before {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 30%; height: 30%; transform: translate(-50%, -50%);
+    border-radius: 50%; background: #1d6a56; z-index: 1;
+    box-shadow: inset 0 2px 4px rgba(0,0,0,.55), 0 1px 0 rgba(255,255,255,.55);
+  }
+  .coin.holed .num { margin-bottom: .55em; }
+  .coin.holed .yen { margin-top: .55em; }
+
+  /* bills */
+  .bill {
+    aspect-ratio: 2 / 1; border-radius: 6px; flex-direction: row; gap: .18em;
+    justify-content: flex-start; padding-left: 8%;
+    box-shadow: 0 5px 9px rgba(0,0,0,.38), inset 0 1px 0 rgba(255,255,255,.7);
+    border: 2px solid rgba(0,0,0,.22);
+  }
+  .bill::before {
+    content: ""; position: absolute; inset: 5.5% 3.5%; border-radius: 4px;
+    border: 2px solid rgba(255,255,255,.55); pointer-events: none;
+  }
+  .bill::after {
+    content: ""; position: absolute; right: 7%; top: 50%;
+    width: 21%; aspect-ratio: .78; transform: translateY(-50%);
+    border-radius: 50%; background: rgba(255,255,255,.42);
+    border: 2px solid rgba(0,0,0,.14); pointer-events: none;
+  }
+  .bill .num {
+    font-weight: 900; position: relative; z-index: 2;
+    font-size: 22px; font-size: 6.2cqw; letter-spacing: .01em;
+    text-shadow: 0 1px 0 rgba(255,255,255,.65);
+  }
+  .bill .yen {
+    font-weight: 800; position: relative; z-index: 2;
+    font-size: 13px; font-size: 3.6cqw;
+    text-shadow: 0 1px 0 rgba(255,255,255,.65);
+  }
+  .bill.b1000  { background: linear-gradient(135deg, #bcd8f2, #7fb0dd 60%, #5d92c4); color: #14365c; }
+  .bill.b5000  { background: linear-gradient(135deg, #e3c8f0, #bd8fd9 60%, #9a67bd); color: #3d1459; }
+  .bill.b10000 { background: linear-gradient(135deg, #e8d9b8, #c9ab72 60%, #a8894e); color: #4a3405; }
+
+  /* floating feedback + stamp */
+  .float-msg {
+    position: absolute; left: 50%; top: 6%; transform: translateX(-50%);
+    font-size: 30px; font-weight: 900; z-index: 70; pointer-events: none;
+    text-shadow: 0 2px 0 rgba(255,255,255,.85), 0 4px 10px rgba(0,0,0,.3);
+    animation: floatup .95s ease-out forwards; white-space: nowrap;
+  }
+  .float-msg.bad { color: #d93a2b; }
+  .float-msg.good { color: #1d8a4e; }
+  @keyframes floatup {
+    0% { opacity: 0; transform: translate(-50%, 14px) scale(.7); }
+    18% { opacity: 1; transform: translate(-50%, 0) scale(1.15); }
+    35% { transform: translate(-50%, -4px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -34px) scale(1); }
+  }
+  .stamp {
+    position: absolute; left: 50%; top: 50%; z-index: 71; pointer-events: none;
+    transform: translate(-50%, -50%) rotate(-12deg);
+    border: 5px solid #1d8a4e; color: #1d8a4e; border-radius: 14px;
+    font-size: 40px; font-weight: 900; padding: 2px 22px; letter-spacing: .12em;
+    background: rgba(255,255,255,.55);
+    animation: stampin .3s cubic-bezier(.2,2.2,.4,1) both;
+  }
+  @keyframes stampin {
+    from { transform: translate(-50%, -50%) rotate(-12deg) scale(2.4); opacity: 0; }
+    to { transform: translate(-50%, -50%) rotate(-12deg) scale(1); opacity: 1; }
+  }
+
+  /* ---------- answer input + tenkey ---------- */
+  .answer-box {
+    margin: 10px auto 8px; max-width: 520px;
+    background: #fff; border: 3px solid #14604a; border-radius: 16px;
+    min-height: 56px; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 5px 12px rgba(15,77,58,.18);
+  }
+  .answer-box .amount {
+    font-size: 32px; font-weight: 900; color: #0f4d3a;
+    font-variant-numeric: tabular-nums; letter-spacing: .02em;
+  }
+  .answer-box .placeholder { font-size: 19px; font-weight: 800; color: #9db8ad; }
+  .answer-box.shake { animation: shake .35s; border-color: #d93a2b; }
+
+  .tenkey {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+    max-width: 520px; margin: 0 auto;
+  }
+  .key {
+    min-height: clamp(46px, 7.6dvh, 58px);
+    border: none; border-radius: 14px;
+    background: #fff; color: #173b31;
+    font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums;
+    box-shadow: 0 4px 0 #b9d8c9, 0 7px 12px rgba(15,77,58,.16);
+  }
+  .key:active { transform: translateY(3px); box-shadow: 0 1px 0 #b9d8c9; background: #eafaf1; }
+  .key.util { font-size: 17px; background: #e8f7ef; color: #14604a; box-shadow: 0 4px 0 #a9cdbb, 0 7px 12px rgba(15,77,58,.14); }
+  .key.decide {
+    grid-row: span 2;
+    background: linear-gradient(180deg, #ffb03a, #f28c13); color: #fff;
+    font-size: 21px; letter-spacing: .1em;
+    box-shadow: 0 4px 0 #c46a05, 0 8px 16px rgba(196,106,5,.35);
+    text-shadow: 0 2px 0 rgba(0,0,0,.18);
+  }
+  .key.decide:active { box-shadow: 0 1px 0 #c46a05; background: linear-gradient(180deg, #f5a52e, #e67f0a); }
+  .key.decide.dim { filter: saturate(.35) opacity(.65); }
+
+  /* ---------- result ---------- */
+  .result-card {
+    background: rgba(255,255,255,.9); border-radius: 22px; padding: 20px 18px 16px;
+    box-shadow: 0 12px 26px rgba(15,77,58,.22); text-align: center; margin-top: 8px;
+  }
+  .result-card .timeup { font-size: 15px; font-weight: 900; letter-spacing: .3em; color: #d93a2b; margin: 0; }
+  .result-main { font-size: 21px; font-weight: 800; color: #2c6a56; margin: 8px 0 0; }
+  .result-main .big { display: block; font-size: 64px; font-weight: 900; color: #0f4d3a; line-height: 1.1; }
+  .result-main .big small { font-size: 26px; }
+  .rank {
+    display: inline-block; margin: 6px 0 4px; padding: 7px 20px; border-radius: 999px;
+    background: linear-gradient(180deg, #ffe9a8, #ffd34d); color: #6e5205;
+    font-size: 19px; font-weight: 900; border: 2px solid #e3b93c;
+    box-shadow: 0 4px 10px rgba(227,185,60,.45);
+  }
+  .new-record {
+    display: inline-block; margin-left: 6px; padding: 4px 12px; border-radius: 999px;
+    background: #d93a2b; color: #fff; font-size: 13px; font-weight: 900;
+    transform: rotate(-4deg); vertical-align: middle;
+  }
+  .stat-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin: 14px 0 6px;
+  }
+  .stat { background: #eef8f2; border-radius: 14px; padding: 10px 6px; }
+  .stat .label { font-size: 12px; font-weight: 800; color: #5b8a79; }
+  .stat .value { font-size: 23px; font-weight: 900; color: #0f4d3a; font-variant-numeric: tabular-nums; }
+  .last-answer { font-size: 14px; font-weight: 700; color: #7a5a12; margin: 8px 0 0; }
+  .best-result { font-size: 14px; font-weight: 800; color: #14604a; margin: 8px 0 0; }
+  .result-btns { display: flex; flex-direction: column; gap: 10px; margin-top: 16px; }
+  .sub-btn {
+    min-height: 52px; border-radius: 16px; font-size: 17px; font-weight: 900;
+    background: #fff; color: #14604a; border: 3px solid #14604a;
+    box-shadow: 0 4px 0 rgba(20,96,74,.4);
+  }
+  .sub-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(20,96,74,.4); }
+  .back-btn {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 52px; border-radius: 16px; font-size: 17px; font-weight: 900;
+    background: rgba(255,255,255,.6); color: #14604a; text-decoration: none;
+    border: 3px solid rgba(20,96,74,.35);
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+    transform: translateX(-50%) translateY(16px); opacity: 0; pointer-events: none;
+    background: #173b31; color: #fff; font-size: 15px; font-weight: 800;
+    padding: 12px 22px; border-radius: 999px; z-index: 100;
+    transition: opacity .25s, transform .25s; white-space: nowrap;
+    box-shadow: 0 10px 24px rgba(0,0,0,.3);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="back-link" href="../">← ゲーム一覧</a>
+    <button class="sound-btn" id="soundBtn" type="button" aria-label="音のオン・オフ">音 ON</button>
+  </div>
+
+  <!-- スタート画面 -->
+  <section id="screenStart">
+    <div class="hero">
+      <span class="series-tag">黒スーツのゲーム屋</span>
+      <h1 class="title">お金<span class="accent">数え</span>トレイ</h1>
+      <p class="subtitle">トレイのお金、合計いくら？<br />60秒で何トレイ捌ける？</p>
+    </div>
+    <div class="demo-tray" id="demoTray" aria-hidden="true"></div>
+    <div class="howto">
+      <h2>遊び方</h2>
+      <ol>
+        <li>トレイに乗った硬貨とお札の<b>合計金額</b>を数える</li>
+        <li>テンキーで金額を入力して<b>「決定」</b>を押す</li>
+        <li>正解で次のトレイへ。進むほど枚数が増えて金種も混ざる</li>
+      </ol>
+      <div class="rule-chips">
+        <span class="chip">制限時間 60秒</span>
+        <span class="chip bad">ミス −5秒</span>
+        <span class="chip good">2連続正解から +2秒</span>
+      </div>
+    </div>
+    <p class="best-line" id="bestLine"></p>
+    <button class="big-btn" id="startBtn" type="button">スタート</button>
+  </section>
+
+  <!-- プレイ画面 -->
+  <section id="screenPlay" hidden>
+    <div class="hud">
+      <div class="hud-card hud-time">
+        <div class="label">のこり時間</div>
+        <div class="value" id="hudTime">60</div>
+      </div>
+      <div class="hud-card hud-tray">
+        <div class="label">捌いたトレイ</div>
+        <div class="value" id="hudTray">0</div>
+      </div>
+      <div class="hud-card hud-streak">
+        <div class="label">連続正解</div>
+        <div class="value" id="hudStreak">0</div>
+      </div>
+    </div>
+    <div class="timebar"><div class="timebar-fill" id="timeFill"></div></div>
+
+    <div class="tray-zone">
+      <div class="tray" id="tray" role="img" aria-label="お金が乗ったトレイ"></div>
+      <div id="fxLayer"></div>
+    </div>
+
+    <div class="answer-box" id="answerBox" aria-live="polite">
+      <span class="placeholder" id="answerText">合計金額を入力</span>
+    </div>
+
+    <div class="tenkey" id="tenkey">
+      <button class="key" type="button" data-digit="1">1</button>
+      <button class="key" type="button" data-digit="2">2</button>
+      <button class="key" type="button" data-digit="3">3</button>
+      <button class="key util" type="button" id="keyBack" aria-label="1文字消す">⌫ 消す</button>
+      <button class="key" type="button" data-digit="4">4</button>
+      <button class="key" type="button" data-digit="5">5</button>
+      <button class="key" type="button" data-digit="6">6</button>
+      <button class="key util" type="button" id="keyClear">クリア</button>
+      <button class="key" type="button" data-digit="7">7</button>
+      <button class="key" type="button" data-digit="8">8</button>
+      <button class="key" type="button" data-digit="9">9</button>
+      <button class="key decide dim" type="button" id="keyDecide">決定</button>
+      <button class="key" type="button" data-digit="0" style="grid-column: 1 / span 3;">0</button>
+    </div>
+  </section>
+
+  <!-- 結果画面 -->
+  <section id="screenResult" hidden>
+    <div class="result-card">
+      <p class="timeup">タイムアップ</p>
+      <p class="result-main">捌いたトレイ<span class="big"><span id="resTrays">0</span><small> トレイ</small></span></p>
+      <div>
+        <span class="rank" id="resRank">見習いレジ係</span><span class="new-record" id="resNewRecord" hidden>自己ベスト更新！</span>
+      </div>
+      <div class="stat-grid">
+        <div class="stat"><div class="label">数えた合計金額</div><div class="value" id="resTotal">¥0</div></div>
+        <div class="stat"><div class="label">正解数</div><div class="value" id="resCorrect">0</div></div>
+        <div class="stat"><div class="label">ミス数</div><div class="value" id="resMiss">0</div></div>
+        <div class="stat"><div class="label">最大連続正解</div><div class="value" id="resStreak">0</div></div>
+      </div>
+      <p class="last-answer" id="resLastAnswer"></p>
+      <p class="best-result" id="resBest"></p>
+      <div class="result-btns">
+        <button class="big-btn" id="retryBtn" type="button">もう一度挑戦</button>
+        <button class="sub-btn" id="shareBtn" type="button">結果を共有・コピー</button>
+        <a class="back-btn" href="../">← ゲーム一覧に戻る</a>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  "use strict";
+
+  var BEST_KEY = "kurosuit.trayBest.v1";
+  var TIME_LIMIT = 60000;
+  var MISS_PENALTY = 5000;
+  var STREAK_BONUS = 2000;
+
+  // 金種: size はトレイ幅に対する直径（硬貨）/ 幅（お札）の割合(%)
+  var DENOMS = {
+    1:     { kind: "coin", size: 11.5, cls: "d1" },
+    5:     { kind: "coin", size: 12.5, cls: "d5 holed" },
+    10:    { kind: "coin", size: 14,   cls: "d10" },
+    50:    { kind: "coin", size: 13,   cls: "d50 holed" },
+    100:   { kind: "coin", size: 13.5, cls: "d100" },
+    500:   { kind: "coin", size: 15.5, cls: "d500" },
+    1000:  { kind: "bill", size: 37,   cls: "b1000" },
+    5000:  { kind: "bill", size: 37,   cls: "b5000" },
+    10000: { kind: "bill", size: 37,   cls: "b10000" }
+  };
+
+  function stageFor(trayNo) {
+    // trayNo は 1 始まり。進むほど枚数が増え、金種が混ざる
+    if (trayNo <= 2) return { count: randInt(3, 4), pool: [[100, 5], [500, 5]] };
+    if (trayNo <= 4) return { count: randInt(4, 6), pool: [[100, 4], [500, 4], [10, 2], [1000, 2]] };
+    if (trayNo <= 6) return { count: randInt(5, 7), pool: [[10, 3], [50, 3], [100, 4], [500, 3], [1000, 3]] };
+    if (trayNo <= 8) return { count: randInt(7, 9), pool: [[1, 2], [5, 2], [10, 3], [50, 3], [100, 3], [500, 3], [1000, 2], [5000, 2]] };
+    if (trayNo <= 11) return { count: randInt(8, 11), pool: [[1, 2], [5, 2], [10, 3], [50, 3], [100, 3], [500, 3], [1000, 2], [5000, 2], [10000, 1]] };
+    return { count: randInt(10, 13), pool: [[1, 2], [5, 2], [10, 3], [50, 3], [100, 3], [500, 3], [1000, 2], [5000, 2], [10000, 2]] };
+  }
+
+  function randInt(min, max) { return min + Math.floor(Math.random() * (max - min + 1)); }
+  function pickWeighted(pool) {
+    var total = 0, i;
+    for (i = 0; i < pool.length; i++) total += pool[i][1];
+    var r = Math.random() * total;
+    for (i = 0; i < pool.length; i++) { r -= pool[i][1]; if (r < 0) return pool[i][0]; }
+    return pool[pool.length - 1][0];
+  }
+  function fmt(n) { return n.toLocaleString("ja-JP"); }
+
+  /* ---------- DOM ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var screenStart = $("screenStart"), screenPlay = $("screenPlay"), screenResult = $("screenResult");
+  var trayEl = $("tray"), fxLayer = $("fxLayer");
+  var hudTime = $("hudTime"), hudTray = $("hudTray"), hudStreak = $("hudStreak"), timeFill = $("timeFill");
+  var answerBox = $("answerBox"), answerText = $("answerText"), decideBtn = $("keyDecide");
+  var toastEl = $("toast");
+
+  /* ---------- 音 ---------- */
+  var soundOn = true, audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function tone(freq, start, dur, type, vol, slideTo) {
+    if (!soundOn || !audioCtx) return;
+    var t = audioCtx.currentTime + start;
+    var osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
+    osc.type = type || "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
+    gain.gain.setValueAtTime(vol || 0.16, t);
+    gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(t); osc.stop(t + dur + 0.02);
+  }
+  function sndClick() { tone(880, 0, 0.05, "triangle", 0.05); }
+  function sndCorrect() { // レジの「チャリン」
+    tone(1568, 0, 0.16, "sine", 0.16);
+    tone(2093, 0.07, 0.22, "sine", 0.16);
+    tone(2637, 0.14, 0.3, "sine", 0.12);
+  }
+  function sndMiss() { tone(220, 0, 0.28, "square", 0.07, 130); }
+  function sndTick() { tone(1200, 0, 0.06, "sine", 0.08); }
+  function sndFinish() {
+    tone(784, 0, 0.18, "triangle", 0.16);
+    tone(988, 0.16, 0.18, "triangle", 0.16);
+    tone(1175, 0.32, 0.34, "triangle", 0.18);
+  }
+  function vibrate(pattern) { if (navigator.vibrate) navigator.vibrate(pattern); }
+
+  $("soundBtn").addEventListener("click", function () {
+    soundOn = !soundOn;
+    this.textContent = soundOn ? "音 ON" : "音 OFF";
+    if (soundOn) { ensureAudio(); sndClick(); }
+  });
+
+  /* ---------- お金の描画 ---------- */
+  function moneyEl(value, xPct, yPct, scale, rot, z) {
+    var d = DENOMS[value];
+    var el = document.createElement("div");
+    el.className = "money " + d.kind + " " + d.cls;
+    el.setAttribute("data-denom", String(value));
+    el.setAttribute("aria-hidden", "true");
+    el.style.width = (d.size * scale) + "%";
+    el.style.left = xPct + "%";
+    el.style.top = yPct + "%";
+    el.style.zIndex = z;
+    if (rot) el.style.rotate = rot + "deg";
+    var num = document.createElement("span");
+    num.className = "num";
+    num.textContent = fmt(value);
+    var yen = document.createElement("span");
+    yen.className = "yen";
+    yen.textContent = "円";
+    if (d.kind === "bill") {
+      // お札は横並び: 「1000 円」
+      el.appendChild(num); el.appendChild(yen);
+    } else {
+      el.appendChild(num); el.appendChild(yen);
+    }
+    return el;
+  }
+
+  // 仮想座標系: トレイ幅100 × 高さ75（4:3）。少し重なる程度に配置する
+  function layoutItems(values) {
+    var count = values.length;
+    var scale = count <= 6 ? 1 : count <= 9 ? 0.9 : 0.8;
+    var placed = [];
+    // お札を先に置いて下層に、硬貨を上に
+    var order = values.map(function (v, i) { return { v: v, i: i }; })
+      .sort(function (a, b) {
+        var ka = DENOMS[a.v].kind === "bill" ? 0 : 1;
+        var kb = DENOMS[b.v].kind === "bill" ? 0 : 1;
+        return ka - kb;
+      });
+    order.forEach(function (item) {
+      var d = DENOMS[item.v];
+      var w = d.size * scale;
+      var h = d.kind === "bill" ? w / 2 : w;
+      var hw = w / 2, hh = h / 2;
+      var best = null, bestScore = -Infinity;
+      for (var t = 0; t < 260; t++) {
+        var x = hw + 2.5 + Math.random() * (100 - 2 * hw - 5);
+        var y = hh + 2.5 + Math.random() * (75 - 2 * hh - 5);
+        var score = Infinity;
+        for (var j = 0; j < placed.length; j++) {
+          var p = placed[j];
+          // 楕円距離: お札同士が横に深く重なって金額を隠さないようにする。
+          // 0.82 倍まで近づける＝少し重なる程度
+          var nx = (x - p.x) / ((hw + p.hw) * 0.82);
+          var ny = (y - p.y) / ((hh + p.hh) * 0.82);
+          var s = Math.sqrt(nx * nx + ny * ny);
+          if (s < score) score = s;
+        }
+        // 散らばりつつ毎回違う配置になるよう、少しだけランダムを混ぜる
+        var adj = score + Math.random() * 0.3;
+        if (adj > bestScore) { bestScore = adj; best = { x: x, y: y }; }
+        if (score >= 1.6) break;
+      }
+      placed.push({ v: item.v, x: best.x, y: best.y, hw: hw, hh: hh, scale: scale,
+        rot: d.kind === "bill" ? randInt(-13, 13) : randInt(-8, 8) });
+    });
+    return placed;
+  }
+
+  function renderTray(values) {
+    trayEl.innerHTML = "";
+    var placed = layoutItems(values);
+    placed.forEach(function (p, idx) {
+      trayEl.appendChild(moneyEl(p.v, p.x, (p.y / 75) * 100, p.scale, p.rot, 10 + idx));
+    });
+  }
+
+  // スタート画面の見本トレイ
+  (function demo() {
+    var demoTray = $("demoTray");
+    var samples = [
+      { v: 10000, x: 30, y: 42, s: 0.95, r: -6 },
+      { v: 500, x: 66, y: 34, s: 1, r: 0 },
+      { v: 100, x: 82, y: 62, s: 1, r: 0 },
+      { v: 10, x: 52, y: 70, s: 1, r: 0 },
+      { v: 1000, x: 24, y: 74, s: 0.8, r: 5 }
+    ];
+    samples.forEach(function (s, i) {
+      demoTray.appendChild(moneyEl(s.v, s.x, s.y, s.s, s.r, 10 + i));
+    });
+  })();
+
+  /* ---------- ゲーム状態 ---------- */
+  var state = "idle"; // idle | playing | transition | over
+  var remainingMs = TIME_LIMIT;
+  var trayNo = 0, cleared = 0, correctCount = 0, missCount = 0;
+  var streak = 0, maxStreak = 0, totalCounted = 0;
+  var currentValues = [], currentTotal = 0;
+  var input = "";
+  var lastTickSecond = -1;
+  var timerId = null, lastStamp = 0;
+
+  function loadBest() {
+    try {
+      var raw = localStorage.getItem(BEST_KEY);
+      if (!raw) return null;
+      var b = JSON.parse(raw);
+      if (typeof b.trays === "number") return b;
+    } catch (e) { /* 保存できない環境では無視 */ }
+    return null;
+  }
+  function saveBest(trays, total) {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify({ trays: trays, total: total })); }
+    catch (e) { /* 無視 */ }
+  }
+  function showBestLine() {
+    var best = loadBest();
+    $("bestLine").textContent = best
+      ? "自己ベスト: " + best.trays + " トレイ（¥" + fmt(best.total || 0) + " 数えた）"
+      : "";
+  }
+  showBestLine();
+
+  function updateHud() {
+    var sec = Math.max(0, Math.ceil(remainingMs / 1000));
+    hudTime.textContent = sec;
+    hudTime.classList.toggle("danger", sec <= 10 && state === "playing");
+    hudTray.textContent = cleared;
+    hudStreak.textContent = streak;
+    var pct = Math.min(100, Math.max(0, (remainingMs / TIME_LIMIT) * 100));
+    timeFill.style.width = pct + "%";
+    timeFill.classList.toggle("danger", sec <= 10);
+  }
+
+  function updateAnswer() {
+    if (input === "") {
+      answerText.className = "placeholder";
+      answerText.textContent = "合計金額を入力";
+      decideBtn.classList.add("dim");
+    } else {
+      answerText.className = "amount";
+      answerText.textContent = "¥" + fmt(parseInt(input, 10));
+      decideBtn.classList.remove("dim");
+    }
+  }
+
+  function nextTray() {
+    trayNo++;
+    var stage = stageFor(trayNo);
+    currentValues = [];
+    for (var i = 0; i < stage.count; i++) currentValues.push(pickWeighted(stage.pool));
+    // 全部同じ金種だと単調なので、1枚だけ必ず違う金種にする
+    if (stage.count >= 4 && currentValues.every(function (v) { return v === currentValues[0]; })) {
+      var others = stage.pool.filter(function (p) { return p[0] !== currentValues[0]; });
+      if (others.length) currentValues[0] = pickWeighted(others);
+    }
+    currentTotal = currentValues.reduce(function (a, b) { return a + b; }, 0);
+    input = "";
+    updateAnswer();
+    renderTray(currentValues);
+    updateHud();
+  }
+
+  function floatMsg(text, cls) {
+    var el = document.createElement("div");
+    el.className = "float-msg " + cls;
+    el.textContent = text;
+    fxLayer.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1000);
+  }
+  function showStamp() {
+    var el = document.createElement("div");
+    el.className = "stamp";
+    el.textContent = "正解";
+    fxLayer.appendChild(el);
+    setTimeout(function () { el.remove(); }, 620);
+  }
+  function flashTray(cls) {
+    trayEl.classList.remove("flash-bad", "flash-good");
+    void trayEl.offsetWidth;
+    trayEl.classList.add(cls);
+    setTimeout(function () { trayEl.classList.remove(cls); }, 520);
+  }
+
+  function startGame() {
+    ensureAudio();
+    remainingMs = TIME_LIMIT;
+    trayNo = 0; cleared = 0; correctCount = 0; missCount = 0;
+    streak = 0; maxStreak = 0; totalCounted = 0;
+    lastTickSecond = -1;
+    screenStart.hidden = true;
+    screenResult.hidden = true;
+    screenPlay.hidden = false;
+    state = "playing";
+    nextTray();
+    updateHud();
+    window.scrollTo(0, 0);
+    if (timerId) clearInterval(timerId);
+    lastStamp = performance.now();
+    timerId = setInterval(tick, 50);
+  }
+
+  function tick() {
+    var now = performance.now();
+    var delta = now - lastStamp;
+    lastStamp = now;
+    if (state !== "playing") return; // 正解演出中は時間を止める
+    remainingMs -= delta;
+    var sec = Math.ceil(remainingMs / 1000);
+    if (sec <= 5 && sec >= 1 && sec !== lastTickSecond) {
+      lastTickSecond = sec;
+      sndTick();
+    }
+    if (remainingMs <= 0) {
+      remainingMs = 0;
+      updateHud();
+      gameOver();
+      return;
+    }
+    updateHud();
+  }
+
+  function rankFor(trays) {
+    if (trays >= 30) return "伝説の人間レジスター";
+    if (trays >= 25) return "お金の魔術師";
+    if (trays >= 20) return "銀行員の目";
+    if (trays >= 15) return "超高速レジ係";
+    if (trays >= 11) return "人間レジスター";
+    if (trays >= 9) return "お金数え名人";
+    if (trays >= 7) return "ベテラン会計士";
+    if (trays >= 5) return "手際のいい店員";
+    if (trays >= 3) return "ふつうのレジ係";
+    return "見習いレジ係";
+  }
+
+  function gameOver() {
+    state = "over";
+    if (timerId) { clearInterval(timerId); timerId = null; }
+    sndFinish();
+    vibrate([60, 60, 120]);
+
+    var best = loadBest();
+    var isNewBest = !best || cleared > best.trays ||
+      (cleared === best.trays && totalCounted > (best.total || 0));
+    if (isNewBest && cleared > 0) saveBest(cleared, totalCounted);
+    var shownBest = isNewBest && cleared > 0
+      ? { trays: cleared, total: totalCounted } : best;
+
+    $("resTrays").textContent = cleared;
+    $("resRank").textContent = rankFor(cleared);
+    $("resNewRecord").hidden = !(isNewBest && cleared > 0);
+    $("resTotal").textContent = "¥" + fmt(totalCounted);
+    $("resCorrect").textContent = correctCount;
+    $("resMiss").textContent = missCount;
+    $("resStreak").textContent = maxStreak;
+    $("resLastAnswer").textContent =
+      "最後のトレイの正解は ¥" + fmt(currentTotal) + " でした";
+    $("resBest").textContent = shownBest
+      ? "自己ベスト: " + shownBest.trays + " トレイ（¥" + fmt(shownBest.total || 0) + "）"
+      : "";
+    showBestLine();
+
+    screenPlay.hidden = true;
+    screenResult.hidden = false;
+    window.scrollTo(0, 0);
+  }
+
+  function submit() {
+    if (state !== "playing") return;
+    if (input === "") {
+      answerBox.classList.remove("shake");
+      void answerBox.offsetWidth;
+      answerBox.classList.add("shake");
+      return;
+    }
+    var answer = parseInt(input, 10);
+    if (answer === currentTotal) {
+      // 正解
+      state = "transition";
+      cleared++; correctCount++;
+      streak++; if (streak > maxStreak) maxStreak = streak;
+      totalCounted += currentTotal;
+      sndCorrect();
+      vibrate(25);
+      flashTray("flash-good");
+      showStamp();
+      if (streak >= 2) {
+        remainingMs += STREAK_BONUS;
+        floatMsg("+" + (STREAK_BONUS / 1000) + "秒 ボーナス！", "good");
+      }
+      updateHud();
+      setTimeout(function () {
+        if (state !== "transition") return;
+        state = "playing";
+        lastStamp = performance.now();
+        nextTray();
+      }, 600);
+    } else {
+      // ミス: 時間ペナルティ、同じトレイで再回答
+      missCount++;
+      streak = 0;
+      remainingMs -= MISS_PENALTY;
+      sndMiss();
+      vibrate(90);
+      flashTray("flash-bad");
+      trayEl.classList.remove("shake");
+      void trayEl.offsetWidth;
+      trayEl.classList.add("shake");
+      floatMsg("ミス！ −" + (MISS_PENALTY / 1000) + "秒", "bad");
+      input = "";
+      updateAnswer();
+      if (remainingMs <= 0) {
+        remainingMs = 0;
+        updateHud();
+        gameOver();
+        return;
+      }
+      updateHud();
+    }
+  }
+
+  /* ---------- 入力 ---------- */
+  function pressDigit(d) {
+    if (state !== "playing") return;
+    if (input.length >= 7) return;
+    if (input === "0") input = d;
+    else input += d;
+    sndClick();
+    updateAnswer();
+  }
+  document.querySelectorAll("[data-digit]").forEach(function (btn) {
+    btn.addEventListener("click", function () { pressDigit(btn.getAttribute("data-digit")); });
+  });
+  $("keyBack").addEventListener("click", function () {
+    if (state !== "playing") return;
+    input = input.slice(0, -1);
+    sndClick();
+    updateAnswer();
+  });
+  $("keyClear").addEventListener("click", function () {
+    if (state !== "playing") return;
+    input = "";
+    sndClick();
+    updateAnswer();
+  });
+  decideBtn.addEventListener("click", submit);
+
+  document.addEventListener("keydown", function (e) {
+    if (screenPlay.hidden) {
+      if (e.key === "Enter" && !screenStart.hidden) startGame();
+      return;
+    }
+    if (/^[0-9]$/.test(e.key)) pressDigit(e.key);
+    else if (e.key === "Backspace") { e.preventDefault(); $("keyBack").click(); }
+    else if (e.key === "Enter") submit();
+    else if (e.key === "Escape") $("keyClear").click();
+  });
+
+  $("startBtn").addEventListener("click", startGame);
+  $("retryBtn").addEventListener("click", startGame);
+
+  /* ---------- 結果の共有・コピー ---------- */
+  var toastTimer = null;
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.classList.remove("show"); }, 2200);
+  }
+  function resultText() {
+    return "お金数えトレイで " + cleared + " トレイ捌いた！" +
+      "数えた合計 ¥" + fmt(totalCounted) + "、ミス " + missCount + " 回。" +
+      "称号『" + rankFor(cleared) + "』 #黒スーツのゲーム屋";
+  }
+  $("shareBtn").addEventListener("click", function () {
+    var text = resultText();
+    if (navigator.share) {
+      navigator.share({ text: text }).catch(function () { /* キャンセル時は無視 */ });
+      return;
+    }
+    function done() { toast("結果をコピーしました"); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text); done(); });
+    } else {
+      fallbackCopy(text); done();
+    }
+  });
+  function fallbackCopy(text) {
+    var ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand("copy"); } catch (e) { /* 無視 */ }
+    ta.remove();
+  }
+})();
+</script>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "de335a1a9444435280f4fe46f36f1d0b"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
